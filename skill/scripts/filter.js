@@ -280,9 +280,25 @@ function globalBlockers(o, p, docs) {
   return res('global_blockers', 'pass', incomplete ? 'checked-title-only' : 'no-global-blocker', { complete: !incomplete });
 }
 
+// The quote of the assessment stands exactly once in the text and contains this occurrence.
+function covers(e, h) {
+  const q = norm(e.quote), start = h.text.indexOf(q);
+  return start >= 0 && h.text.lastIndexOf(q) === start && start <= h.index && h.index + h.match.length <= start + q.length;
+}
+
+// Required by its own sentence or by the title, not only by the section it stands in.
+const explicitlyRequired = (h, c) => c === 'required' && (h.field === 'title' || REQUIRED_MARKERS.test(context(h).sentence));
+
 // The title or the requirements ask for the user's main stack. A mention as a plus or background does not count.
-const asksForCoreStack = (p, docs) => (p.core_stack || []).some(t =>
-  findTerm(docs, t).some(h => ['required', 'ambiguous'].includes(classifyOccurrence(h))));
+// When the wording is unclear («has worked with other stacks like Vue»), the assessment may call it optional.
+function asksForCoreStack(p, docs) {
+  const core = (p.core_stack || []).map(t => t.toLowerCase());
+  const readAsOptional = h => h.doc.evidence.some(e => e.criterion === 'skill' && e.classification === 'optional' && core.includes(e.term.toLowerCase()) && covers(e, h));
+  return core.some(t => findTerm(docs, t).some(h => {
+    const c = classifyOccurrence(h);
+    return explicitlyRequired(h, c) || (['required', 'ambiguous'].includes(c) && !readAsOptional(h));
+  }));
+}
 
 function techBlockers(o, p, docs) {
   const globals = new Set((p.user_blockers_global || []).map(s => s.toLowerCase()));
@@ -305,13 +321,8 @@ function techBlockers(o, p, docs) {
       const found = classifyOccurrence(h);
       const c = hasCore && found === 'required' ? 'ambiguous' : found;
       // An annotation covers only this occurrence. Explicit requirements always win.
-      if (c === 'required' && (h.field === 'title' || REQUIRED_MARKERS.test(context(h).sentence))) return { h, c };
-      const notes = usable.filter(e => {
-        if (e.source_id !== h.doc.id) return false;
-        const q = norm(e.quote);
-        const start = h.text.indexOf(q);
-        return start >= 0 && h.text.lastIndexOf(q) === start && start <= h.index && h.index + h.match.length <= start + q.length;
-      });
+      if (explicitlyRequired(h, c)) return { h, c };
+      const notes = usable.filter(e => e.source_id === h.doc.id && covers(e, h));
       if (notes.some(e => e.classification === 'required')) {
         if (c === 'optional' || c === 'negated' || notes.some(e => e.classification !== 'required')) return { h, c: 'ambiguous' };
         if (notes.some(e => e.quote.trim().length > h.match.length)) return { h, c: hasCore ? 'ambiguous' : 'required' };

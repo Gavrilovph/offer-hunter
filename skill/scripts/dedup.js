@@ -1,4 +1,5 @@
 import { linkedinJobId, sourceIdOf } from './normalize.js';
+import { sha256 } from './storage.js';
 
 // ---------- normalisation helpers ----------
 
@@ -52,6 +53,16 @@ function pageKey(url) {
   return hh ? `src:hh:${hh}` : linkedin ? `src:linkedin:${linkedin}` : null;
 }
 
+// Channels copy each other's posts. The same employer, title and complete text, links included, is the same vacancy.
+// A short or an unsigned post may be a template, so it proves nothing.
+const POST_KINDS = new Set(['telegram', 'threads']);
+const MIN_POST_CHARS = 100;
+function postKey(v) {
+  const text = (v.description || '').normalize('NFKC').replace(/\s+/g, ' ').trim(), company = normCompany(v.company);
+  if (!POST_KINDS.has(v.source_kind) || !company || text.length < MIN_POST_CHARS) return null;
+  return 'post:' + sha256(JSON.stringify([company, normText(v.title), text]));
+}
+
 // Keys that prove "same vacancy". Shared attributes (company, title, date) never produce a key.
 export function identityKeys(v) {
   const keys = [`src:${v.source_id}:${v.source_vacancy_id}`];
@@ -63,6 +74,8 @@ export function identityKeys(v) {
     const original = normUrl(v.origin.url);
     keys.push(pageKey(original) ?? 'url:' + original);
   }
+  const post = postKey(v);
+  if (post) keys.push(post);
   if (v.ats_requisition_id && normCompany(v.company)) keys.push(`ats:${normCompany(v.company)}:${String(v.ats_requisition_id).trim().toLowerCase()}`);
   return [...new Set(keys)];
 }
@@ -112,7 +125,6 @@ export function similarity(a, b, left = features(a), right = features(b)) {
 
 // Text similarity flags a potential repost. It cannot establish identity.
 // Measured on real runs: reposts 0.85–0.99, digests and template posts of different vacancies ≤ 0.83.
-const POST_KINDS = new Set(['telegram', 'threads']);
 const REPOST_TEXT_SIM = 0.85;
 const REPOST_MAX_DAYS = 7;
 const JOB_LINKS = [

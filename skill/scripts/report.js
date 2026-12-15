@@ -24,24 +24,24 @@ const LABELS = {
   'role-mismatch': 'не та роль', 'role-excluded': 'исключённая роль', 'RU-only': 'только РФ',
   'geo-excluded': 'гео-исключение', 'geo-not-included': 'страна вне списка', 'work-format-mismatch': 'формат работы', 'office-elsewhere': 'офис в другом городе', 'office-location-unknown': 'город офиса не указан',
   'salary-below-floor': 'зарплата ниже порога', 'no-salary': 'зарплата не указана',
-  'blocker-global': 'блокер', 'employer-excluded': 'исключённый работодатель', 'blocker-tech': 'технология в требованиях',
+  'blocker-global': 'исключённая тема', 'employer-excluded': 'исключённый работодатель', 'blocker-tech': 'технология в требованиях',
   'freshness-stale': 'устарела', 'freshness-closed': 'закрыта', 'already-applied': 'уже откликались', 'dismissed-by-user': 'скрыта пользователем', 'applied-similar-role': 'решите, откликаться ли ещё раз в эту компанию',
   eligible_countries_unknown: 'страны найма не указаны', 'format-not-stated': 'формат работы не указан', 'format-ambiguous': 'формат работы неоднозначен',
   'salary-invalid': 'некорректная вилка зарплаты', 'salary-range-overlaps-floor': 'вилка пересекает порог', 'salary-open-range': 'вилка без нижней границы',
   'pay-period-unknown': 'период оплаты не указан', 'pay-period-not-comparable': 'оплата не помесячная',
-  'salary-currency-unknown': 'валюта не указана', 'fx-rate-unavailable': 'нет курса валюты', 'tax-basis-differs': 'gross/net отличается',
-  'profile-currency-missing': 'в профиле нет валюты', 'global-blocker-negated': 'блокер упомянут с отрицанием',
-  'borderline-blocker': 'пограничный блокер', 'description-missing': 'нет описания', 'checked-title-only': 'проверен только заголовок',
+  'salary-currency-unknown': 'валюта не указана', 'fx-rate-unavailable': 'нет курса валюты', 'tax-basis-differs': 'налоги в зарплате и в вашем пороге учтены по-разному',
+  'profile-currency-missing': 'в профиле нет валюты', 'global-blocker-negated': 'исключённая тема упомянута с отрицанием',
+  'borderline-blocker': 'возможно, обязательна технология', 'description-missing': 'нет описания', 'checked-title-only': 'проверен только заголовок',
   'date-invalid': 'дата некорректна', 'publication-date-unknown': 'дата публикации неизвестна', 'page-unavailable': 'страница недоступна',
   'origin-not-found': 'первоисточник не найден', 'origin-unchecked': 'первоисточник не проверен', 'origin-unavailable': 'первоисточник недоступен',
   'possible-duplicate': 'возможный дубль', 'work-permit-required': 'нужно разрешение на работу',
   'english-above-profile': 'нужен английский', 'experience-above-profile': 'требуемый опыт выше',
-  'vacancy-language': 'язык вакансии', 'language-required': 'требуется язык',
-  'seniority-above-profile': 'грейд выше профиля', 'semantic-rule': 'по правилу профиля',
+  'vacancy-language': 'вакансия на другом языке', 'language-required': 'требуется язык',
+  'seniority-above-profile': 'уровень выше вашего', 'semantic-rule': 'по правилу профиля',
   'assessment-missing': 'нет оценки агента', 'assessment-invalid': 'оценка не подтверждена', 'assessment-stale': 'оценка устарела',
   'assessment-unsubstantiated': 'нет цитаты из описания', 'role-adjacent': 'смежная роль', 'role-unknown': 'роль не определена',
   'requirements-unknown': 'требования неясны', 'requirements-partial': 'частичное соответствие требованиям',
-  'requirements-mismatch': 'проверить соответствие требованиям', 'route-unknown': 'маршрут отклика не определён',
+  'requirements-mismatch': 'требования не совпадают с профилем', 'route-unknown': 'маршрут отклика не определён',
   'skill-unconfirmed': 'не подтверждён обязательный навык',
   'language-unknown': 'язык не подтверждён', 'page-unchecked': 'страница не проверена',
   'semantic-uncertain': 'проверить правило', 'source-conflict': 'данные источников расходятся',
@@ -164,7 +164,7 @@ export function buildReportModel({ filtered, ledger, applyResults = [], profile,
 
 export function renderReport(m) {
   const { day, month, year } = dateParts(m.now, setting(m.profile, 'timezone'));
-  const manualTotal = m.summary.pass;
+  const { pass, needs_review: check, block } = m.summary, waiting = pass + check;
   const hiddenCounts = m.blockedHidden.reduce((acc, r) => ({ ...acc, [r.hidden_reason]: (acc[r.hidden_reason] || 0) + 1 }), {});
 
   const sourceLine = s => `- ${link(s.name, s.url)} — ${STATUS_RU[s.status]}${s.found != null ? `, найдено ${s.found}` : ''}${s.reason ? ` (${cell(s.reason)})` : ''}`;
@@ -180,8 +180,8 @@ export function renderReport(m) {
     date_long: `${day} ${MONTHS[month - 1]}`,
     date_line: [`${String(day).padStart(2, '0')}.${String(month).padStart(2, '0')}.${year}`, m.profile.name && cell(m.profile.name)].filter(Boolean).join(' · '),
     summary: [
-      `0 авто-откликов, 0 TG-сообщений, ${manualTotal} ${plural(manualTotal, 'вакансия требует', 'вакансии требуют', 'вакансий требуют')} ручного отклика`,
-      `Найдено: ${m.total} · подходят: ${m.summary.pass} · на проверку: ${m.summary.needs_review} · заблокировано: ${m.summary.block}. Stage 1: ничего не отправлено.`,
+      `0 авто-откликов, 0 TG-сообщений, ${waiting} ${plural(waiting, 'вакансия ждёт', 'вакансии ждут', 'вакансий ждут')} вашего решения`,
+      `Найдено: ${m.total} · подходят: ${pass} · на проверку: ${check} · скрыто: ${block}. Ничего не отправлено.`,
     ].join('\n\n'),
     sources: m.sources.length ? m.sources.map(sourceLine).join('\n') : '—',
     auto_count: 0, auto: 'Нет вакансий',

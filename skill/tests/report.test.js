@@ -27,7 +27,8 @@ test('locked 8 sections in order, Stage 1 sends = 0', () => {
   assert.deepEqual([...markdown.matchAll(/^## (.+?)(?: \[\d+\])?$/gm)].map(m => m[1]), SECTIONS);
   assert.match(markdown, /^## Авто-отклики \[0\]\nНет вакансий$/m);
   assert.match(markdown, /^## TG-сообщения отправлены \[0\]\nНет вакансий$/m);
-  assert.match(markdown, /^0 авто-откликов, 0 TG-сообщений, 2 вакансии требуют ручного отклика$/m);
+  assert.match(markdown, /^0 авто-откликов, 0 TG-сообщений, 3 вакансии ждут вашего решения$/m, 'the same number as in the table below');
+  assert.match(markdown, /^Найдено: 8 · подходят: 2 · на проверку: 1 · скрыто: 5\. Ничего не отправлено\.$/m);
 });
 
 test('manual list order: pass before review, then ready before needs_info, then higher fit', () => {

@@ -35,6 +35,20 @@ test('the assessment settles an alternative, but cannot hide a vacancy with the 
   assert.equal(check(o, PROFILE, note(o, PROFILE, 'required', quote)).result, 'review');
 });
 
+test('a mention of the main stack that the assessment reads as optional does not protect the vacancy', () => {
+  const mention = 'Curious or has worked on other frontend stacks like Vue or Angular.';
+  const read = (o, classification) => {
+    const a = note(o, PROFILE, 'required', 'Proficiency in building web applications using TypeScript and React');
+    return { ...a, evidence: [...a.evidence, { snapshot_id: o.id, criterion: 'skill', classification, term: 'Vue', quote: mention }] };
+  };
+  const o = vacancy('Frontend Engineer', `What You'll Do\nCreate intuitive interfaces.\nWhat You'll Bring\nProficiency in building web applications using TypeScript and React\n${mention}`);
+  assert.equal(check(o, PROFILE, note(o, PROFILE, 'required', 'Proficiency in building web applications using TypeScript and React')).result, 'review', 'not read: stays visible');
+  assert.equal(check(o, PROFILE, read(o, 'required')).result, 'review');
+  assert.equal(check(o, PROFILE, read(o, 'optional')).result, 'block');
+  const asked = vacancy('Frontend Engineer', `${o.description}\nMust have: experience with Vue.`);
+  assert.equal(check(asked, PROFILE, read(asked, 'optional')).result, 'review', 'a direct requirement always wins');
+});
+
 test('without a main stack the rule works as before', () => {
   const { core_stack, ...profile } = PROFILE;
   assert.equal(check(vacancy('Frontend-разработчик (Vue/React)', 'Требования: опыт с Vue или React.'), profile).result, 'block');

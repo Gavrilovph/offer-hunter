@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dedupVacancies, normCompany, normUrl, similarity, historyFromProfile } from '../scripts/dedup.js';
+import { dedupVacancies, identityKeys, normCompany, normUrl, similarity, historyFromProfile } from '../scripts/dedup.js';
 import { normalizeVacancy } from '../scripts/normalize.js';
 
 const NOW = new Date('2026-12-10T06:00:00Z');
@@ -187,6 +187,21 @@ test('near-identical posts without a proven origin remain visible as candidates'
     assert.equal(o.dedup_confidence, null);
     assert.equal(o.possible_duplicates.length, 2);
   }
+});
+
+test('one post copied by another channel is one vacancy; another link, employer or a short text is not proof', () => {
+  const text = `Frontend Vue-разработчик\nв Acme — онлайн-платформа по продаже одежды, работающая в нескольких странах.\nУдалённая работа. Описание вакансии.`;
+  const post = (channel, o = {}, link = 'https://jobs.example.org/vue--1946') => v({ platform: 'telegram', tg_message_link: `https://t.me/${channel}`, title: 'Frontend Vue-разработчик', company: 'Acme',
+    full_description: `${text}\n\nСсылка в сообщении: ${link}`, posted_date: '2026-12-09T16:32:01Z', ...o });
+  const first = post('one/1'), copy = post('two/2', { posted_date: '2026-12-12T10:00:00Z' });
+  const { opportunities } = run([copy, first]);
+  assert.equal(opportunities.length, 1);
+  assert.equal(opportunities[0].member_ids.length, 2, 'both posts stay visible as places where it was found');
+  for (const other of [post('two/2', {}, 'https://jobs.example.org/vue--1947'), post('two/2', { company: 'Globex' }), post('two/2', { title: 'Vue-разработчик' })]) assert.equal(run([first, other]).opportunities.length, 2);
+  const short = id => post(id, { full_description: 'Ищем фронтенд-разработчика, пишите в личку.' });
+  assert.equal(run([short('one/1'), short('two/2')]).opportunities.length, 2);
+  const history = [{ identity_keys: identityKeys(first), state: 'applied' }];
+  assert.equal(run([copy], history).opportunities[0].user_state, 'applied', 'an application to one copy covers the other');
 });
 
 test('digest posts with the same title but different content stay separate', () => {
