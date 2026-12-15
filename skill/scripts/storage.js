@@ -10,6 +10,9 @@ export function atomicWrite(path, text) {
   renameSync(tmp, path);
 }
 
+// Files of the data directory that live longer than one run.
+export const STORE = Object.freeze({ vacancies: 'vacancies.jsonl', applications: 'applications.jsonl', feedback: 'feedback.jsonl', journal: 'run-journal.md' });
+
 export const readJson = path => JSON.parse(readFileSync(path, 'utf8'));
 export const writeJson = (path, data) => atomicWrite(path, JSON.stringify(data, null, 2) + '\n');
 export const sha256 = text => createHash('sha256').update(text).digest('hex');

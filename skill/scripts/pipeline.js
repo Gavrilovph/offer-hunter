@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Offline pipeline over JSON files. No network, no external actions.
-// Data-dir commands: init | status | metrics <data_dir>; feedback <data_dir> add|undo|list|import
+// Data-dir commands: init | status | metrics <data_dir>; feedback <data_dir> add|undo|list
 // Run-dir commands:  plan | collect | normalize | dedup | evaluate | all | enrich | report | finish <run_dir>; enrich-apply <run_dir> <file>
 // Options: --now=ISO --report=path.md --days=N
 import { existsSync, readFileSync, readdirSync, lstatSync, realpathSync, rmSync } from 'node:fs';
@@ -13,12 +13,13 @@ import { normUrl, dedupVacancies, historyFromProfile } from './dedup.js';
 import { evaluate, precheck, originGap } from './filter.js';
 import { assertValid, validate, loadSchema } from './validate.js';
 import { generateReport } from './report.js';
-import { atomicWrite, readJson as readJsonPath, writeJson as writeJsonPath, readJsonl, replaceRunRecords, sha256, releaseLock, withRunGuard } from './storage.js';
+import { atomicWrite, readJson as readJsonPath, writeJson as writeJsonPath, readJsonl, replaceRunRecords, sha256, releaseLock, withRunGuard, STORE } from './storage.js';
+import { applicationHistory, companyApplications, loadApplications } from './applications.js';
 import { createRun, recover, hasState, loadState, updateState, startPhase, checkOwner, changedPhase, digest, lockPath, finishPhase, failPhase, completeRun, dataDirOf } from './state.js';
 import { loadSources, saveSources, scanPlan, reconcileLedger, applyLedger, recordLinks, useCachedLinks, enrichmentQueue } from './sources.js';
 import { runMetrics, aggregateMetrics, journalEntry } from './metrics.js';
 import { setting } from './config.js';
-import { loadFeedback, addFeedback, activeFeedback, feedbackEffects, importApplications } from './feedback.js';
+import { loadFeedback, addFeedback, activeFeedback, feedbackEffects } from './feedback.js';
 import { assessmentHash, indexAssessments } from './assessment.js';
 import { rankResult } from './rank.js';
 import { closedMarker } from './text.js';
@@ -41,7 +42,7 @@ export const FILES = Object.freeze({
 // Removed by finish once history, scan state and the report copy are persisted. The run can no longer be re-evaluated.
 export const PRUNE_AFTER_FINISH = Object.freeze([FILES.parts, FILES.enrichment, FILES.raw, FILES.normalized, FILES.opportunities, FILES.filtered]);
 
-export const STORE = Object.freeze({ vacancies: 'vacancies.jsonl', applications: 'applications.jsonl', feedback: 'feedback.jsonl', journal: 'run-journal.md' });
+export { STORE };
 
 export class PolicyError extends Error {
   constructor(message) { super(message); this.name = 'PolicyError'; }
@@ -205,7 +206,7 @@ export function stepNormalize(dir, { now, profile, policy }) {
 function groupRun(dir, profile, vacancies, exactOnly = false) {
   const dataDir = dataDirOf(dir);
   const fb = feedbackEffects(loadFeedback(dataDir));
-  const history = [...historyFromProfile(profile), ...fb.history];
+  const history = [...historyFromProfile(profile), ...fb.history, ...applicationHistory(loadApplications(dataDir))];
   // Only previous visible decisions count as seen. Seen never means dismissed.
   const seenKeys = new Set();
   if (!exactOnly && hasState(dir)) {
@@ -223,7 +224,9 @@ export function stepDedup(dir, { now, policy, profile }) {
   const { vacancies } = readJson(dir, FILES.normalized);
   vacancies.forEach(v => assertValid('vacancy', v));
   const { opportunities, stats } = groupRun(dir, profile, vacancies);
+  const applications = loadApplications(dataDirOf(dir));
   for (const o of opportunities) {
+    o.company_applications = companyApplications(applications, { companies: o.snapshots.map(s => s.company), title: o.title, keys: o.identity_keys }, profile);
     o.input_hash = assessmentHash(o, profile);
     o.assessment_required = !precheck(o, profile, now);
   }
@@ -487,17 +490,16 @@ export function runPipeline(command, dir, { now: fixedNow, permissions, reportPa
 
 // ---------- data-dir commands ----------
 
-// feedback: action add (fields: type, opportunity_id, other_id, company, title, url, note) | undo (ref) | list | import (fields.applications).
+// feedback: action add (fields: type, opportunity_id, other_id, company, title, url, note) | undo (ref) | list.
 function feedbackCommand(dataDir, action, fields, now) {
   if (action === 'add') return { added: addFeedback(dataDir, fields, now) };
   if (action === 'undo') return { added: addFeedback(dataDir, { type: 'undo', ref: fields.ref }, now) };
-  if (action === 'import') return { imported: importApplications(dataDir, fields.applications, now) };
   if (action === 'list') {
     const records = loadFeedback(dataDir);
     const { proposals } = feedbackEffects(records);
     return { active: activeFeedback(records), undone: records.filter(r => r.type === 'undo').map(r => r.ref), proposals };
   }
-  throw new Error(`unknown feedback action "${action}" (expected add | undo | list | import)`);
+  throw new Error(`unknown feedback action "${action}" (expected add | undo | list)`);
 }
 
 export function runDataCommand(command, dataDir, { now = new Date(), permissions, days, timeZone, action, fields = {} } = {}) {
@@ -518,13 +520,12 @@ if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToP
   const [command, dir, ...rest] = process.argv.slice(2);
   const arg = name => rest.find(a => a.startsWith(`--${name}=`))?.slice(name.length + 3);
   if (!command || !dir) {
-    console.error('usage: node scripts/pipeline.js <init|status|metrics> <data_dir> | feedback <data_dir> <add|undo|list|import (JSON on stdin)> [--type= --opportunity= --other= --company= --title= --url= --note= --id=] | <plan|collect|normalize|dedup|evaluate|all|enrich|report|finish> <run_dir> | enrich-apply <run_dir> <file> [--now=ISO] [--report=path.md] [--days=N] [--tz=IANA]');
+    console.error('usage: node scripts/pipeline.js <init|status|metrics> <data_dir> | feedback <data_dir> <add|undo|list> [--type= --opportunity= --other= --company= --title= --url= --note= --id=] | <plan|collect|normalize|dedup|evaluate|all|enrich|report|finish> <run_dir> | enrich-apply <run_dir> <file> [--now=ISO] [--report=path.md] [--days=N] [--tz=IANA]');
     process.exit(1);
   }
   try {
     const now = arg('now') ? new Date(arg('now')) : undefined;
     const fields = Object.fromEntries(Object.entries(FEEDBACK_ARGS).map(([a, f]) => [f, arg(a)]).filter(([, v]) => v));
-    if (command === 'feedback' && rest[0] === 'import') fields.applications = JSON.parse(readFileSync(0, 'utf8'));
     const out = DATA_COMMANDS.has(command)
       ? runDataCommand(command, resolve(dir), { now, days: arg('days') && Number(arg('days')), timeZone: arg('tz'), action: rest[0], fields })
       : runPipeline(command, resolve(dir), { now, reportPath: arg('report') && resolve(arg('report')), input: command === 'enrich-apply' && rest[0] && resolve(rest[0]) });

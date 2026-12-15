@@ -49,6 +49,8 @@ Previous visible decisions from vacancies.jsonl are indexed by identity keys. Pr
 
 What the state does (applied in `evaluate`): `applied` → never listed for a response again; `dismissed` → hidden only on an identity match; `seen`/`reviewed` → shown with 👁. A similarity-only history match never hides anything.
 
+Applications come from `applications.jsonl` (`scripts/applications.js`). Any status except `prepared` gives the state `applied`; materials the user gave up on give `dismissed`. `company_applications[]` lists other applications to the same company: a similar role sends the vacancy to review with `applied-similar-role`, another role is only mentioned in the report. Two roles are similar when both titles name the profession from the profile, or when the titles nearly match.
+
 ## Limitations
 
 - Company aliases (Яндекс / Yandex) are not unified; such pairs are not flagged.

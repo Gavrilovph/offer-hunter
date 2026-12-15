@@ -4,7 +4,7 @@ import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { constants, inflateSync } from 'node:zlib';
-import { addFeedback } from '../scripts/feedback.js';
+import { setStatus } from '../scripts/applications.js';
 import { build, contextOf, experienceText } from '../scripts/materials.js';
 import { findChrome } from '../scripts/render.js';
 import { confirm, importFile, setContacts } from '../scripts/user-profile.js';
@@ -110,13 +110,22 @@ test('an English resume uses the Latin spelling of a skill', () => {
   assert.ok(html.includes('BEM') && !html.includes('БЭМ'));
 });
 
-test('a vacancy already applied to is refused, the same company is only mentioned', () => {
-  const same = dataDir();
-  addFeedback(same, { type: 'applied', opportunity_id: 'src:hh:1', company: 'Client', title: 'Frontend' }, NOW);
-  assert.throws(() => run(same), /already applied/);
-  const other = dataDir();
-  addFeedback(other, { type: 'applied', opportunity_id: 'src:hh:2', company: 'ООО Client', title: 'Вёрстка' }, NOW);
-  assert.ok(run(other).warnings.some(w => w.includes('Вёрстка')));
+test('a vacancy already applied to is refused', () => {
+  const dir = dataDir();
+  run(dir);
+  setStatus(dir, { status: 'applied', vacancy_id: 'hh_1' }, NOW);
+  assert.throws(() => run(dir), /already recorded: Client/);
+  assert.throws(() => contextOf(dir, 'hh_1', NOW), /already recorded/);
+});
+
+test('a similar role in the same company needs a decision, another role is only mentioned', () => {
+  const similar = dataDir(), other = dataDir();
+  setStatus(similar, { status: 'applied', company: 'ООО Client', title: 'Frontend-разработчик (Vue)', date: '2026-12-01' }, NOW);
+  assert.throws(() => run(similar), /similar role in this company.*2026-12-01/);
+  assert.equal(contextOf(similar, 'hh_1', NOW).company_applications[0].similar, true);
+  assert.equal(run(similar, {}, { similarApproved: true }).built, true);
+  setStatus(other, { status: 'applied', company: 'Client', title: 'Контент-менеджер' }, NOW);
+  assert.ok(run(other).warnings.some(w => w.includes('Контент-менеджер')));
 });
 
 test('a rebuild keeps one folder and does not replace a file edited by hand', () => {

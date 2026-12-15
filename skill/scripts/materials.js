@@ -1,22 +1,21 @@
 #!/usr/bin/env node
 // Resume, letter and answers for one vacancy, built only from confirmed facts. Offline: nothing is sent.
 // node scripts/materials.js <data_dir> context <vacancy_id>   the vacancy, the facts that may be used and the gaps
-// node scripts/materials.js <data_dir> build [--overwrite]    a plan on stdin (schemas/materials-plan.schema.json)
-import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync } from 'node:fs';
+// node scripts/materials.js <data_dir> build [--overwrite] [--similar-approved]    a plan on stdin (schemas/materials-plan.schema.json)
+import { existsSync, mkdirSync, readFileSync, realpathSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { companyApplications, describe, editedFiles, findApplication, folderOf, foldersDir, loadApplications, recordPrepared, savedVacancy } from './applications.js';
 import { checkText, hasNegation, isAboutCandidate } from './claims.js';
-import { identityKeys, normCompany } from './dedup.js';
 import { CONFIRMABLE, experienceYears, usable } from './facts.js';
-import { activeFeedback, loadFeedback } from './feedback.js';
 import { pageUrl, verifiedContact } from './normalize.js';
 import { assertAllowed } from './permissions.js';
-import { FILES, STORE } from './pipeline.js';
+import { FILES } from './pipeline.js';
 import { findChrome, printPdf, resumeHtml } from './render.js';
 import { runsDir } from './state.js';
-import { atomicWrite, readJson, readJsonl, sha256, writeJson } from './storage.js';
+import { atomicWrite, readJson, sha256, writeJson } from './storage.js';
 import { norm, termRegex } from './text.js';
-import { loadFacts } from './user-profile.js';
+import { loadFacts, loadSearch } from './user-profile.js';
 import { assertValid } from './validate.js';
 
 const EXPERIENCE = '{experience}';
@@ -25,26 +24,22 @@ const both = text => [text?.ru, text?.en].filter(Boolean);
 const spellings = skill => [skill.name, ...skill.aliases];
 const mentions = (text, terms) => terms.some(t => termRegex(t).test(norm(text)));
 
-// The newest saved version of the vacancy with its assessment.
+// The saved vacancy with its latest assessment.
 function findVacancy(dataDir, id) {
-  const { records } = readJsonl(join(dataDir, STORE.vacancies));
-  const vacancy = records.filter(r => r.type === 'observation' && r.vacancy.id === id).at(-1)?.vacancy;
-  if (!vacancy) throw new Error(`no saved vacancy "${id}"`);
-  const decisions = records.filter(r => r.type === 'decision' && r.member_ids?.includes(id)).reverse();
+  const { decisions, ...found } = savedVacancy(dataDir, id);
   let assessment = null;
   for (const { run_id, opportunity_id } of decisions) {
     const file = join(runsDir(dataDir), run_id, FILES.assessments);
     assessment ??= existsSync(file) ? readJson(file).assessments.find(a => a.opportunity_id === opportunity_id) ?? null : null;
   }
-  return { vacancy, keys: [...new Set([...identityKeys(vacancy), ...decisions.flatMap(d => d.identity_keys || [d.opportunity_id])])], assessment };
+  return { ...found, assessment };
 }
 
-// The same vacancy is never applied to twice. Another role in the same company is the user's decision.
+// The same vacancy is never applied to twice.
 function previousApplications(dataDir, { vacancy, keys }) {
-  const applied = activeFeedback(loadFeedback(dataDir)).filter(r => r.type === 'applied');
-  const same = applied.find(r => keys.includes(r.opportunity_id));
-  if (same) throw new Error(`already applied: ${same.company || ''} ${same.title || ''} ${same.note || ''}`.trim());
-  return applied.filter(r => r.company && vacancy.company && normCompany(r.company) === normCompany(vacancy.company)).map(r => ({ company: r.company, title: r.title, note: r.note }));
+  const apps = loadApplications(dataDir), same = findApplication(apps, keys);
+  if (same && same.status !== 'prepared') throw new Error(`already recorded: ${describe(same)}`);
+  return companyApplications(apps, { companies: [vacancy.company], title: vacancy.title, keys }, loadSearch(dataDir));
 }
 
 // What the vacancy requires and the confirmed facts do not show. Counted by the program, so a weak match cannot be hidden.
@@ -69,8 +64,7 @@ export function contextOf(dataDir, vacancyId, now) {
       id: vacancy.id, title: vacancy.title, company: vacancy.company, url: pageUrl(vacancy), published_at: vacancy.published_at, checked_at: vacancy.verified_at,
       location: vacancy.location, work_format: vacancy.work_format, contacts: (vacancy.contacts || []).filter(verifiedContact).map(c => c.value), text: vacancy.description,
     },
-    opportunity_id: found.keys[0],
-    other_applications_to_company: other,
+    company_applications: other,
     gaps: gapsOf(found, registry, now),
     experience_years: experienceYears(registry, now),
     ...Object.fromEntries(CONFIRMABLE.map(k => [k, usable(registry, k).map(bare)])),
@@ -145,21 +139,11 @@ export function reviewPlan(plan, registry, vacancy) {
   return statements;
 }
 
+const describeOther = a => describe({ title: a.title, status: a.status, applied_on: a.date });
 const slug = s => norm(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 40) || 'vacancy';
 
 // A vacancy keeps one folder: a rebuild replaces the files in it.
-function folderFor(dataDir, vacancy, now) {
-  const root = join(dataDir, 'applications');
-  const known = existsSync(root) ? readdirSync(root).find(d => existsSync(join(root, d, 'manifest.json')) && readJson(join(root, d, 'manifest.json')).vacancy_id === vacancy.id) : null;
-  return join(root, known || `${now.toISOString().slice(0, 10)}-${slug(vacancy.company || vacancy.title)}-${slug(vacancy.id)}`);
-}
-
-// Files the user edited after the last build are not replaced silently.
-function editedFiles(dir) {
-  const manifest = join(dir, 'manifest.json');
-  if (!existsSync(manifest)) return [];
-  return Object.entries(readJson(manifest).files).filter(([f, hash]) => existsSync(join(dir, f)) && sha256(readFileSync(join(dir, f))) !== hash).map(([f]) => f);
-}
+const folderFor = (dataDir, vacancy, now) => folderOf(dataDir, vacancy.id) ?? `${now.toISOString().slice(0, 10)}-${slug(vacancy.company || vacancy.title)}-${slug(vacancy.id)}`;
 
 const GAP_RU = { basic: () => 'базовый уровень', missing: () => 'в подтверждённых фактах нет', less: g => `требуется от ${g.years_required} лет, подтверждено ${g.years_confirmed}` };
 const PLACE_RU = { summary: 'О себе', projects: 'Свои проекты', letter: 'Письмо', answer: 'Ответ' };
@@ -178,16 +162,17 @@ ${gaps.map(g => `- ${g.requirement === 'experience' ? 'Опыт' : g.requirement
 `;
 };
 
-export function build(dataDir, plan, { now = new Date(), chrome = findChrome(), overwrite = false } = {}) {
+export function build(dataDir, plan, { now = new Date(), chrome = findChrome(), overwrite = false, similarApproved = false } = {}) {
   assertAllowed('generate_drafts');
   assertValid('materials-plan', plan);
   const found = findVacancy(dataDir, plan.vacancy_id), { vacancy } = found, registry = loadFacts(dataDir);
-  const other = previousApplications(dataDir, found);
+  const other = previousApplications(dataDir, found), similar = other.filter(a => a.similar);
+  if (similar.length && !similarApproved) throw new Error(`an application for a similar role in this company exists: ${similar.map(describeOther).join('; ')}. Ask the user, then repeat with --similar-approved`);
   const statements = reviewPlan(plan, registry, vacancy);
   const problems = statements.filter(s => s.problems.length).map(({ where, text, problems }) => ({ where, text, problems }));
   if (problems.length) return { built: false, problems };
 
-  const dir = folderFor(dataDir, vacancy, now), edited = editedFiles(dir);
+  const folder = folderFor(dataDir, vacancy, now), dir = join(foldersDir(dataDir), folder), edited = editedFiles(dir);
   if (edited.length && !overwrite) throw new Error(`edited by hand after the last build: ${edited.join(', ')}. Ask the user, then repeat with --overwrite`);
 
   const { language } = plan, years = experienceYears(registry, now);
@@ -215,7 +200,7 @@ export function build(dataDir, plan, { now = new Date(), chrome = findChrome(), 
     'review.md': reviewMd(statements.map(s => ({ ...s, text: fill(s.text) })), gaps, roles),
   };
   for (const [file, content] of Object.entries(files)) atomicWrite(join(dir, file), content);
-  const warnings = other.map(a => `earlier application to this company: ${a.title}`);
+  const warnings = other.map(a => `earlier application to this company: ${describeOther(a)}`);
   const pdf = `${base}.pdf`;
   let pages = null;
   try {
@@ -230,17 +215,18 @@ export function build(dataDir, plan, { now = new Date(), chrome = findChrome(), 
     created_at: now.toISOString(), vacancy_hash: sha256(vacancy.description || ''), fact_ids: used, plan,
     files: Object.fromEntries([...Object.keys(files), ...(pages ? [pdf] : [])].map(f => [f, sha256(readFileSync(join(dir, f)))])),
   });
+  recordPrepared(dataDir, { keys: found.keys, vacancy, folder }, now);
   return { built: true, dir, pdf: pages ? pdf : null, pages, gaps, warnings, statements: statements.map(({ where, text, facts }) => ({ where, text: fill(text), facts: facts.map(f => f.id) })) };
 }
 
 if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
-  const [dir, command, ...rest] = process.argv.slice(2).filter(a => a !== '--overwrite'), [id] = rest, overwrite = process.argv.includes('--overwrite');
+  const args = process.argv.slice(2), [dir, command, id] = args.filter(a => !a.startsWith('--')), overwrite = args.includes('--overwrite'), similarApproved = args.includes('--similar-approved');
   if (!dir || !(command === 'build' || (command === 'context' && id))) {
-    console.error('usage: node scripts/materials.js <data_dir> <context <vacancy_id> | build [--overwrite]>, the plan for build is JSON on stdin');
+    console.error('usage: node scripts/materials.js <data_dir> <context <vacancy_id> | build [--overwrite] [--similar-approved]>, the plan for build is JSON on stdin');
     process.exit(1);
   }
   try {
-    const out = command === 'context' ? contextOf(resolve(dir), id, new Date()) : build(resolve(dir), JSON.parse(readFileSync(0, 'utf8')), { overwrite });
+    const out = command === 'context' ? contextOf(resolve(dir), id, new Date()) : build(resolve(dir), JSON.parse(readFileSync(0, 'utf8')), { overwrite, similarApproved });
     console.log(JSON.stringify(out, null, 1));
     if (out.built === false) process.exitCode = 3;
   } catch (e) { console.error(`${e.name}: ${e.message}`); process.exit(2); }

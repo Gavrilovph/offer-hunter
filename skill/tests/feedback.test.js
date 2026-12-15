@@ -4,7 +4,7 @@ import { mkdtempSync, cpSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { addFeedback, loadFeedback, activeFeedback, feedbackEffects, importApplications, FeedbackError, FEEDBACK_FILE } from '../scripts/feedback.js';
+import { addFeedback, loadFeedback, activeFeedback, feedbackEffects, FeedbackError, FEEDBACK_FILE } from '../scripts/feedback.js';
 import { dedupVacancies } from '../scripts/dedup.js';
 import { normalizeVacancy } from '../scripts/normalize.js';
 import { runPipeline, runDataCommand, FILES } from '../scripts/pipeline.js';
@@ -29,6 +29,7 @@ test('add / list / undo: append-only log, undo is a record, active view excludes
 test('invalid feedback is refused with a reason', () => {
   const dir = tmp();
   assert.throws(() => addFeedback(dir, { type: 'like' }, NOW), /unknown feedback type/);
+  assert.throws(() => addFeedback(dir, { type: 'applied', opportunity_id: 'src:hh:1' }, NOW), /unknown feedback type/, 'applications have their own log');
   assert.throws(() => addFeedback(dir, { type: 'same', opportunity_id: 'src:hh:1' }, NOW), /needs other_id/);
   assert.throws(() => addFeedback(dir, { type: 'exclude_company' }, NOW), /needs company/);
 });
@@ -42,30 +43,16 @@ test('a corrupt feedback line stops the run instead of being skipped', () => {
 test('effects: history by identity key, latest pair verdict wins, company exclusion only proposed', () => {
   const dir = tmp();
   addFeedback(dir, { type: 'dismiss', opportunity_id: 'url:example.com/jobs/1' }, NOW);
-  addFeedback(dir, { type: 'applied', opportunity_id: 'src:hh:2' }, NOW);
+  addFeedback(dir, { type: 'dismiss', opportunity_id: 'src:hh:2' }, NOW);
   addFeedback(dir, { type: 'same', opportunity_id: 'src:hh:3', other_id: 'src:getmatch:3' }, NOW);
   addFeedback(dir, { type: 'different', opportunity_id: 'src:getmatch:3', other_id: 'src:hh:3' }, NOW);
   addFeedback(dir, { type: 'exclude_company', company: 'Рога и копыта' }, NOW);
   addFeedback(dir, { type: 'negative', opportunity_id: 'src:hh:5', title: 'Бизнес-аналитик 1С' }, NOW);
   const fx = feedbackEffects(loadFeedback(dir));
-  assert.deepEqual(fx.history.map(h => [h.identity_keys[0], h.state]), [['url:example.com/jobs/1', 'dismissed'], ['src:hh:2', 'applied']]);
+  assert.deepEqual(fx.history.map(h => [h.identity_keys[0], h.state]), [['url:example.com/jobs/1', 'dismissed'], ['src:hh:2', 'dismissed']]);
   assert.deepEqual(fx.links, { same: [], different: [['src:getmatch:3', 'src:hh:3']] });
   assert.deepEqual(fx.proposals, [{ id: 'fb-5', company: 'Рога и копыта', note: null }]);
   assert.deepEqual(fx.examples.negative.map(e => e.title), ['Бизнес-аналитик 1С']);
-});
-
-test('importing applications from hh.ru is repeatable and follows the status', () => {
-  const dir = tmp();
-  const item = (over = {}) => ({ vacancy_id: '200', title: 'Системный аналитик', company: 'Яндекс', status: 'RESPONSE', applied_at: '2026-12-03T10:00:00+03:00', ...over });
-  const old = item({ vacancy_id: '7', applied_at: '2013-02-27T10:00:00+03:00' });
-  assert.deepEqual(importApplications(dir, [item(), old], NOW), { added: 1, updated: 0, unchanged: 0, too_old: 1 });
-  assert.deepEqual(importApplications(dir, [item()], NOW), { added: 0, updated: 0, unchanged: 1, too_old: 0 });
-  assert.deepEqual(importApplications(dir, [item({ status: 'DISCARD' })], NOW), { added: 0, updated: 1, unchanged: 0, too_old: 0 });
-  const active = activeFeedback(loadFeedback(dir));
-  assert.deepEqual(active.map(r => [r.type, r.note]), [['applied', 'hh.ru: отказ, отклик 2026-12-03']]);
-  const { opportunities } = dedupVacancies([hh], feedbackEffects(active).history, undefined, {});
-  assert.equal(opportunities[0].user_state, 'applied');
-  assert.throws(() => importApplications(dir, [item({ vacancy_id: 'x' })], NOW), FeedbackError);
 });
 
 const v = (o = {}) => normalizeVacancy({ platform: 'hh.ru', title: 'Системный аналитик', company: 'Яндекс', location: 'Удалённо', posted_date: '2026-11-18T10:00:00Z', ...o }, { now: NOW });

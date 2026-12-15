@@ -496,6 +496,7 @@ export function evaluate(o, p, now = new Date(), input) {
   if (!docs.some(d => d.description?.trim())) review.push('description-missing');
   if (o.conflicts?.some(x => ['salary', 'work_format', 'company'].includes(x.field)
       && new Set(x.values.map(v => v.value).filter(v => v !== 'unknown')).size > 1)) review.push('source-conflict');
+  if (o.company_applications?.some(a => a.similar)) review.push('applied-similar-role');
   return {
     decision: blocks.length ? 'block' : review.length ? 'needs_review' : 'pass',
     blocked_reason: blocks[0]?.reason_code || null,

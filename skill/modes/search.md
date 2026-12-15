@@ -10,7 +10,7 @@ The public pages do not show what the user has applied to. Their own list does, 
 
 1. Open `https://hh.ru/applicant/negotiations`. A login form means the user has to sign in: ask them to do it in that window and wait. Never enter a phone, a password or a code. If they decline, go on without the list and say that old applications may reappear.
 2. Read the rows with the script below, then open `?filter=deleted` and `?filter=archived` in the same way, and `&page=1`, `&page=2` while `pages` is greater. Pause for a few seconds between pages. Stop paging when the rows are older than a year.
-3. Pass all the rows as one JSON array on stdin to `node "$P" feedback "$D" import`. It skips what is already recorded and updates changed statuses.
+3. Pass all the rows as one JSON array on stdin to `node "$T" "$D" import`, where `T` is `scripts/applications.js`. It skips what is already recorded and adds new answers. Tell the user about new answers and refusals.
 
 ```js
 const el = document.querySelector('#HH-Lux-InitialState');

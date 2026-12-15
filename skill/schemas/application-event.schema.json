@@ -1,0 +1,35 @@
+{
+  "$id": "application-event",
+  "description": "One status line of job-search-data/applications.jsonl. Written only by scripts/applications.js, never edited: a mistake is cancelled by an `undo` line.",
+  "type": "object",
+  "required": ["schema_version", "type", "id", "at", "application_id"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": { "const": 1 },
+    "type": { "enum": ["status", "undo"] },
+    "id": { "type": "string", "pattern": "^ev-[1-9]\\d*$" },
+    "at": { "type": "string", "format": "date-time" },
+    "application_id": { "type": "string", "pattern": "^app-[1-9]\\d*$" },
+    "ref": { "type": "string", "pattern": "^ev-[1-9]\\d*$" },
+    "status": { "enum": ["prepared", "applied", "responded", "interview", "offer", "rejected", "withdrawn"] },
+    "source": { "enum": ["user", "hh", "program"] },
+    "date": { "type": ["string", "null"], "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "description": "When it happened; null when unknown" },
+    "via": { "enum": ["hh", "habr", "email", "telegram", "linkedin", "site", "other"] },
+    "note": { "type": "string", "minLength": 1 },
+    "vacancy": {
+      "type": "object", "required": ["keys", "company", "title", "url"], "additionalProperties": false,
+      "description": "Only in the first line of an application",
+      "properties": {
+        "keys": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "company": { "type": ["string", "null"] },
+        "title": { "type": ["string", "null"] },
+        "url": { "type": ["string", "null"] }
+      }
+    },
+    "folder": { "type": "string", "pattern": "^[^/\\\\]+$", "description": "Folder in job-search-data/applications" },
+    "sent": {
+      "type": "object", "description": "File name → SHA-256 of the copy in <folder>/sent"
+    },
+    "edited": { "type": "array", "items": { "type": "string" }, "description": "Sent files the user changed after the last build" }
+  }
+}

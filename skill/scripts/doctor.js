@@ -3,6 +3,7 @@ import { accessSync, constants, existsSync, mkdirSync, realpathSync, statSync } 
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { loadApplications } from './applications.js';
 import { PLATFORMS } from './config.js';
 import { policyOf, STORE } from './pipeline.js';
 import { lockPath, recover } from './state.js';
@@ -38,7 +39,8 @@ function checkDataDir(dir) {
 function checkHistory(dir) {
   const problems = [STORE.vacancies, STORE.applications, STORE.feedback].flatMap(file =>
     readJsonl(join(dir, file), () => {}).errors.map(e => `${file}: line ${e.line}`));
-  return problems.length ? fail(problems.join('; ')) : ok('readable');
+  if (problems.length) return fail(problems.join('; '));
+  return ok(`${loadApplications(dir).filter(a => a.applied).length} applications`);
 }
 
 function checkRun(dir) {

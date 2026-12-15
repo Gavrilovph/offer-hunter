@@ -39,12 +39,13 @@ node "${CLAUDE_SKILL_DIR}/scripts/doctor.js"
 | Set up, continue or change the profile, new resume | `modes/onboarding.md` |
 | Find vacancies, continue a search, look at a pasted vacancy | `modes/search.md` |
 | Prepare a resume, a letter or answers for a vacancy | `modes/apply.md` |
-| Feedback on a vacancy, "already applied" | Feedback below |
+| "I applied", a reply, an interview, an offer, a refusal, the list of applications | `modes/track.md` |
+| Feedback on a vacancy | Feedback below |
 | Show or undo feedback | Feedback below |
 | Questions about past runs | `references/run-journal.md` |
 | Recover a run that `modes/search.md` cannot continue | `references/pipeline.md` |
 
-**Not built yet:** application stages after "applied", LinkedIn reading, the search for new platforms, rule proposals. If the user asks for one of these, say plainly that it is not ready and do not improvise it.
+**Not built yet:** LinkedIn reading, the search for new platforms, rule proposals. If the user asks for one of these, say plainly that it is not ready and do not improvise it.
 
 ## Rules that cannot be overridden
 
@@ -67,7 +68,6 @@ node "$P" feedback "$D" undo --id=fb-N
 | The user says | Type | Effect from the next search |
 |---|---|---|
 | «Не показывай эту вакансию» | `dismiss` | This vacancy is hidden |
-| «Я уже откликнулся» | `applied` | A repeated application is blocked |
 | «Такие подходят» | `positive` | Similar vacancies rank higher |
 | «Это не моя роль» | `negative` | Similar vacancies rank lower. Ask whether to exclude the role |
 | «Не показывай эту компанию» | `exclude_company` | Only a proposal. Ask before excluding |

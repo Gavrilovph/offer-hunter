@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { assertValid } from './validate.js';
 import { safeUrl, verifiedContact } from './normalize.js';
 import { setting, STATUS_RU, PLATFORMS } from './config.js';
+import { describe } from './applications.js';
 import { AGE_LABELS_RU, AVAILABILITY_LABELS_RU } from './freshness.js';
 import { stripTracking } from './dedup.js';
 
@@ -24,7 +25,7 @@ const LABELS = {
   'geo-excluded': 'гео-исключение', 'geo-not-included': 'страна вне списка', 'work-format-mismatch': 'формат работы', 'office-elsewhere': 'офис в другом городе', 'office-location-unknown': 'город офиса не указан',
   'salary-below-floor': 'зарплата ниже порога', 'no-salary': 'зарплата не указана',
   'blocker-global': 'блокер', 'employer-excluded': 'исключённый работодатель', 'blocker-tech': 'технология в требованиях',
-  'freshness-stale': 'устарела', 'freshness-closed': 'закрыта', 'already-applied': 'уже откликались', 'dismissed-by-user': 'скрыта пользователем',
+  'freshness-stale': 'устарела', 'freshness-closed': 'закрыта', 'already-applied': 'уже откликались', 'dismissed-by-user': 'скрыта пользователем', 'applied-similar-role': 'решите, откликаться ли ещё раз в эту компанию',
   eligible_countries_unknown: 'страны найма не указаны', 'format-not-stated': 'формат работы не указан', 'format-ambiguous': 'формат работы неоднозначен',
   'salary-invalid': 'некорректная вилка зарплаты', 'salary-range-overlaps-floor': 'вилка пересекает порог', 'salary-open-range': 'вилка без нижней границы',
   'pay-period-unknown': 'период оплаты не указан', 'pay-period-not-comparable': 'оплата не помесячная',
@@ -98,6 +99,7 @@ function howToApply(r, letterNo) {
   if (!contacts.length && r.response_route === 'page') parts.push('через страницу вакансии');
   if (letterNo) parts.push(`[письмо ↓${letterNo}](#${letterAnchor(letterNo)})`);
   if (r.seen_before) parts.push(cell('👁 уже встречалась'));
+  if (r.company_applications?.length) parts.push(cell(`уже откликались в эту компанию: ${r.company_applications.map(a => describe({ title: a.title, status: a.status, applied_on: a.date })).join('; ')}`));
   if (r.evaluation.decision === 'needs_review') parts.push(cell(`⚠️ проверить: ${r.evaluation.review_reasons.map(c => reasonOf(r, c)).join('; ')}`));
   if (r.evaluation.assessment_summary) parts.push(cell(r.evaluation.assessment_summary));
   return parts.length ? parts.join(' · ') : 'маршрут отклика не определён';

@@ -19,7 +19,7 @@ Take `vacancy_id` from the report or `vacancies.jsonl`. A vacancy that is not sa
 - Read the whole vacancy. `gaps` covers only the assessed skills, so add the requirements it misses, such as a duty the user has never done or a skill used only in personal projects.
 - If key requirements are missing, say so before writing and let the user decide whether to apply.
 - If the vacancy needs something the user may have but the facts do not mention, ask. Save the answer with `modes/onboarding.md`, then start again. Never put an unsaved answer into the plan.
-- `other_applications_to_company` is not a refusal. Mention it.
+- `company_applications` lists other applications to this company. With `similar: true` ask whether to apply there again, and pass `--similar-approved` to `build` only after the user agrees. Otherwise just mention them.
 
 ## 2. Write the plan
 
@@ -70,4 +70,4 @@ Look at every page of the PDF. Then give the user:
 3. The gaps, including the ones you added, and how serious they are.
 4. Where to send it: the vacancy link or the contact from the vacancy. For hh.ru and Habr Career the user applies with the resume saved on the site, so say what to move up there.
 
-Ask the user to check the wording before sending. When they say they have applied, record `applied` feedback with the `opportunity_id` from `context`.
+Ask the user to check the wording before sending. When they say they have applied, record it with `modes/track.md`.
