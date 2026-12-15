@@ -18,6 +18,10 @@ ln -s "$PWD/skill" ~/.claude/skills/job-search-os
 node skill/scripts/doctor.js --init
 ```
 
+## Usage
+
+What to write in the chat for each task: [USAGE.md](USAGE.md) (Russian).
+
 ## Checks
 
 ```bash
