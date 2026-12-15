@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "language": "ru",
+  "job_title": "системный аналитик",
+  "keywords": ["системный аналитик", "system analyst", "product analyst", "продуктовый аналитик"],
+  "experience_level": "senior",
+  "geo_exclusions": ["RU-only"],
+  "work_format": ["remote"],
+  "salary_floor": 250000,
+  "salary_currency": "RUB",
+  "salary_period": "month",
+  "user_blockers_global": ["1С"],
+  "user_blockers_tech": ["SAP", "Bitrix"],
+  "role_exclusions": ["QA"],
+  "platforms": ["hh.ru", { "name": "LinkedIn", "domains": ["linkedin.com"] }, "superjob.ru"],
+  "platform_exclusions": ["superjob.ru"],
+  "telegram_channels": ["analyst_jobs", "fintech_hr"],
+  "threads_queries": ["вакансия системный аналитик"],
+  "history": [{ "source_id": "hh", "source_vacancy_id": "1005", "state": "applied", "at": "2026-11-20T10:00:00Z" }]
+}

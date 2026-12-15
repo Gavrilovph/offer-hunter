@@ -1,0 +1,17 @@
+{
+  "name": "job-search-os",
+  "version": "3.0.0",
+  "description": "Claude skill for personal job search: deterministic core for normalization, dedup, freshness, filtering and the report",
+  "license": "MIT",
+  "author": "Job Search OS contributors",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "benchmark": "node tests/benchmark.js",
+    "test": "node --test \"tests/**/*.test.js\"",
+    "doctor": "node scripts/doctor.js"
+  }
+}

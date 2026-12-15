@@ -1,0 +1,57 @@
+{
+  "$id": "sources-ledger",
+  "description": "runs/<run_id>/sources_ledger.json, written during search. One entry per source attempted or scheduled in this run.",
+  "type": "object",
+  "required": ["schema_version", "sources"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["source_id", "name", "status"],
+        "properties": {
+          "source_id": { "type": "string", "minLength": 1 },
+          "name": { "type": "string", "minLength": 1 },
+          "url": { "type": ["string", "null"], "pattern": "^https://" },
+          "status": { "enum": ["checked", "partial", "unavailable", "unsupported", "not_checked", "not_scheduled"] },
+          "reason": { "type": ["string", "null"] },
+          "found": { "type": ["integer", "null"], "minimum": 0 },
+          "new_platform": { "type": "boolean" },
+          "added_to_profile": { "type": ["boolean", "null"] },
+          "pages": { "type": ["integer", "null"], "minimum": 0 },
+          "opened_pages": {
+            "description": "Actual page loads, including listings, job pages, origins, redirects and retries. Count a shared load just once at the initiating source. Omit if unmeasured.",
+            "type": ["integer", "null"], "minimum": 0
+          },
+          "queries": {
+            "type": "array",
+            "description": "Per-query / per-channel result. watermark = newest item seen (date or message id); cursor = where a partial scan stopped.",
+            "items": {
+              "type": "object",
+              "required": ["key", "status"],
+              "properties": {
+                "key": { "type": "string", "minLength": 1 },
+                "status": { "enum": ["checked", "partial", "unavailable", "unsupported", "not_checked"] },
+                "reason": { "type": ["string", "null"] },
+                "watermark": { "type": ["string", "number", "null"] },
+                "cursor": { "type": ["string", "number", "null"] }
+              }
+            }
+          }
+        }
+      }
+    },
+    "manual_actions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["text"],
+        "properties": {
+          "text": { "type": "string", "minLength": 1 },
+          "url": { "type": ["string", "null"], "pattern": "^https://" }
+        }
+      }
+    }
+  }
+}

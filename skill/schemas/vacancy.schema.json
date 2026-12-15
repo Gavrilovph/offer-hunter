@@ -1,0 +1,65 @@
+{
+  "$id": "vacancy",
+  "description": "Normalized vacancy (output of normalize.js, input of dedup/evaluate). Every timestamp has one meaning; see references/freshness.md.",
+  "type": "object",
+  "required": ["schema_version", "id", "source_id", "source_vacancy_id", "source_kind", "title", "discovered_at", "work_format", "date_issues", "availability", "contacts"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "id": { "type": "string", "minLength": 3 },
+    "source_id": { "type": "string", "minLength": 1 },
+    "source_domain": { "type": ["string", "null"] },
+    "source_vacancy_id": { "type": "string", "minLength": 1 },
+    "source_kind": { "enum": ["platform", "telegram", "threads"] },
+    "platform": { "type": "string" },
+    "title": { "type": "string" },
+    "company": { "type": ["string", "null"] },
+    "url": { "type": ["string", "null"] },
+    "post_url": { "type": ["string", "null"] },
+    "enrichment_attempted": { "type": "boolean" },
+    "link_cache_hit": { "type": "boolean" },
+    "snapshot_id": { "type": "string", "minLength": 1 },
+    "description_from_origin": { "type": "boolean" },
+    "response_route": { "enum": ["page", "contact", "unknown", null] },
+    "tg_message_link": { "type": ["string", "null"] },
+    "source_channel": { "type": ["string", "null"] },
+    "is_repost": { "type": "boolean" },
+    "location": { "type": ["string", "null"] },
+    "countries": { "type": "array", "items": { "type": "string" } },
+    "work_format": { "enum": ["remote", "office", "hybrid", "unknown"] },
+    "salary": { "type": ["object", "null"], "properties": {
+      "min": { "type": ["number", "null"], "minimum": 0 },
+      "max": { "type": ["number", "null"], "minimum": 0 },
+      "currency": { "type": ["string", "null"], "pattern": "^[A-Z]{3}$" },
+      "period": { "enum": ["month", "year", "day", "hour", "project", null] },
+      "gross": { "type": ["boolean", "null"] }
+    } },
+    "description": { "type": ["string", "null"] },
+    "description_snippet": { "type": ["string", "null"] },
+    "published_at": { "type": ["string", "null"], "format": "date-time" },
+    "source_posted_at": { "type": ["string", "null"], "format": "date-time" },
+    "updated_at": { "type": ["string", "null"], "format": "date-time" },
+    "discovered_at": { "type": "string", "format": "date-time" },
+    "verified_at": { "type": ["string", "null"], "format": "date-time" },
+    "date_issues": { "type": "array", "items": { "type": "object", "required": ["field", "value", "issue"] } },
+    "availability": { "type": "object", "required": ["closed_signal", "page_status"], "properties": {
+      "closed_signal": { "type": ["boolean", "null"] },
+      "page_status": { "enum": ["ok", "not_found", "error", "unchecked"] }
+    } },
+    "contacts": { "type": "array", "items": { "type": "object", "required": ["type", "value"], "properties": {
+      "type": { "type": "string" }, "value": { "type": "string" }, "source_url": { "type": ["string", "null"] }
+    } } },
+    "ats_requisition_id": { "type": ["string", "null"] },
+    "canonical_url_verified": { "type": "boolean" },
+    "is_aggregator": { "type": "boolean" },
+    "origin": { "type": ["object", "null"], "required": ["url", "chain", "page_status", "closed_signal"], "properties": {
+      "url": { "type": ["string", "null"] },
+      "chain": { "type": "array", "items": { "type": "string" } },
+      "page_status": { "enum": ["ok", "not_found", "error", "unchecked"] },
+      "closed_signal": { "type": ["boolean", "null"] },
+      "evidence": { "type": ["string", "null"] },
+      "verified_at": { "type": ["string", "null"], "format": "date-time" }
+    } },
+    "requirements": { "type": "object" },
+    "raw": { "type": ["object", "null"] }
+  }
+}

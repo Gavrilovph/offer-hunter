@@ -1,0 +1,35 @@
+{
+  "$id": "platforms",
+  "description": "config/platforms.json — capability registry. null = not verified. Being listed never means approved for data transfer or responses.",
+  "type": "object",
+  "required": ["schema_version", "platforms"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "platforms": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["source_id", "name", "url", "kind", "public_search", "login", "access", "pagination", "date_sort", "dates_on_list", "rate_limit", "last_verified"],
+        "additionalProperties": false,
+        "properties": {
+          "source_id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+          "name": { "type": "string" },
+          "url": { "type": "string", "pattern": "^https://" },
+          "aliases": { "type": "array", "items": { "type": "string" } },
+          "domains": { "type": "array", "items": { "type": "string" } },
+          "kind": { "enum": ["platform", "telegram", "threads", "aggregator", "career_page"] },
+          "regions": { "type": "array", "items": { "type": "string" } },
+          "public_search": { "type": ["boolean", "null"] },
+          "login": { "enum": ["none", "optional", "required", null] },
+          "access": { "type": "array", "items": { "enum": ["api", "browser", "webfetch"] } },
+          "pagination": { "type": ["string", "null"] },
+          "date_sort": { "type": ["string", "null"], "description": "how to request newest-first; null = no proven date sort (no early cut-off)" },
+          "dates_on_list": { "type": ["boolean", "null"] },
+          "rate_limit": { "type": ["string", "null"] },
+          "notes": { "type": ["string", "null"] },
+          "last_verified": { "type": ["string", "null"], "format": "date-time" }
+        }
+      }
+    }
+  }
+}

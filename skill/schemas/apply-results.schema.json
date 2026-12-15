@@ -1,0 +1,20 @@
+{
+  "$id": "apply-results",
+  "description": "runs/<run_id>/apply_results.json (optional). Stage 1: drafts only, nothing is sent — every send flag is const false.",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": ["opportunity_id", "draft_hash", "action", "cover_letter_sent", "tg_hr_message_sent", "applied_at"],
+    "properties": {
+      "draft_hash": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+      "opportunity_id": { "type": "string", "minLength": 1 },
+      "action": { "enum": ["manual_required"] },
+      "cover_letter_sent": { "const": false },
+      "tg_hr_message_sent": { "const": false },
+      "applied_at": { "const": null },
+      "cover_letter_draft": { "type": ["string", "null"] },
+      "notes": { "type": ["string", "null"] }
+    }
+  }
+}

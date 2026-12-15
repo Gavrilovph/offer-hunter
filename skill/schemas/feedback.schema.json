@@ -1,0 +1,20 @@
+{
+  "$id": "feedback",
+  "description": "One line of job-search-data/feedback.jsonl. Written only by `pipeline.js feedback add|undo`. Never changes strict filters by itself.",
+  "type": "object",
+  "required": ["schema_version", "id", "at", "type"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": { "const": 1 },
+    "id": { "type": "string", "pattern": "^fb-\\d+$" },
+    "at": { "type": "string", "format": "date-time" },
+    "type": { "enum": ["dismiss", "applied", "exclude_company", "positive", "negative", "same", "different", "undo"] },
+    "opportunity_id": { "type": "string", "minLength": 1 },
+    "other_id": { "type": "string", "minLength": 1 },
+    "company": { "type": "string", "minLength": 1 },
+    "title": { "type": "string" },
+    "url": { "type": "string" },
+    "note": { "type": "string" },
+    "ref": { "type": "string", "pattern": "^fb-\\d+$" }
+  }
+}

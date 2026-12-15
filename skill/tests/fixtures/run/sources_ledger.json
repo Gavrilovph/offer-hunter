@@ -1,0 +1,107 @@
+{
+  "schema_version": 1,
+  "sources": [
+    {
+      "source_id": "threads",
+      "name": "Threads",
+      "url": "https://www.threads.com",
+      "status": "checked",
+      "found": 1,
+      "pages": 1,
+      "queries": [
+        {
+          "key": "вакансия системный аналитик",
+          "status": "checked"
+        }
+      ]
+    },
+    {
+      "source_id": "hh",
+      "name": "hh.ru",
+      "url": "https://hh.ru",
+      "status": "checked",
+      "found": 6,
+      "pages": 1,
+      "queries": [
+        {
+          "key": "системный аналитик",
+          "status": "checked"
+        },
+        {
+          "key": "system analyst",
+          "status": "checked"
+        },
+        {
+          "key": "product analyst",
+          "status": "checked"
+        },
+        {
+          "key": "продуктовый аналитик",
+          "status": "checked"
+        }
+      ]
+    },
+    {
+      "source_id": "telegram",
+      "name": "Telegram (2 канала)",
+      "url": "https://t.me/s/analyst_jobs",
+      "status": "partial",
+      "reason": "канал fintech_hr: прочитаны 20 последних постов",
+      "found": 4,
+      "pages": 1,
+      "queries": [
+        {
+          "key": "analyst_jobs",
+          "status": "checked",
+          "watermark": 777
+        },
+        {
+          "key": "fintech_hr",
+          "status": "partial",
+          "cursor": 42
+        }
+      ]
+    },
+    {
+      "source_id": "linkedin",
+      "name": "LinkedIn",
+      "url": "https://www.linkedin.com/jobs",
+      "status": "not_checked",
+      "reason": "нет открытых вкладок",
+      "found": null
+    },
+    {
+      "source_id": "geekjob",
+      "name": "GeekJob",
+      "url": "https://geekjob.ru",
+      "status": "checked",
+      "found": 0,
+      "new_platform": true,
+      "added_to_profile": false,
+      "pages": 1
+    },
+    {
+      "source_id": "discovery",
+      "name": "Discovery",
+      "status": "checked",
+      "pages": 1,
+      "found": 1,
+      "queries": [
+        {
+          "key": "channels",
+          "status": "checked"
+        },
+        {
+          "key": "platforms",
+          "status": "checked"
+        }
+      ]
+    }
+  ],
+  "manual_actions": [
+    {
+      "text": "Открыть вакансии LinkedIn в Chrome",
+      "url": "https://www.linkedin.com/jobs"
+    }
+  ]
+}

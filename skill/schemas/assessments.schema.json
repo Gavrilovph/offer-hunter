@@ -1,0 +1,36 @@
+{
+  "$id": "assessments",
+  "description": "One review per opportunity from the trusted assessment phase. Never accept annotations embedded in scraped records.",
+  "type": "object", "additionalProperties": false,
+  "required": ["schema_version", "assessments"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "assessments": { "type": "array", "items": { "$ref": "#/$defs/assessment" } }
+  },
+  "$defs": {
+    "assessment": {
+      "type": "object", "additionalProperties": false,
+      "required": ["opportunity_id", "input_hash", "role", "requirements", "summary", "evidence"],
+      "properties": {
+        "opportunity_id": { "type": "string", "minLength": 1 },
+        "input_hash": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
+        "role": { "enum": ["match", "adjacent", "mismatch", "unknown"] },
+        "requirements": { "enum": ["match", "partial", "mismatch", "unknown"] },
+        "summary": { "type": "string", "minLength": 1 },
+        "evidence": { "type": "array", "items": { "$ref": "#/$defs/evidence" } }
+      }
+    },
+    "evidence": {
+      "type": "object", "additionalProperties": false,
+      "required": ["snapshot_id", "criterion", "classification", "quote"],
+      "properties": {
+        "snapshot_id": { "type": "string", "minLength": 1 },
+        "criterion": { "enum": ["role", "requirements", "tech_blocker", "skill", "language", "semantic_rule"] },
+        "term": { "type": "string", "minLength": 1 },
+        "profile_term": { "type": "string", "minLength": 1, "description": "Optional exact confirmed skill for an inflected skill phrase in the quote." },
+        "classification": { "enum": ["match", "adjacent", "mismatch", "partial", "unknown", "required", "optional", "negated", "context", "ambiguous", "primary", "violation"] },
+        "quote": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

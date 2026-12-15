@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "execution_mode": "search_only",
+  "permissions": {
+    "search": true,
+    "read_vacancies": true,
+    "generate_drafts": true,
+    "submit_applications": false,
+    "send_messages": false,
+    "upload_resume": false,
+    "register_accounts": false,
+    "enter_credentials": false,
+    "spend_quota": false
+  }
+}

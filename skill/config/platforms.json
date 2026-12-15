@@ -1,0 +1,82 @@
+{
+  "schema_version": 1,
+  "platforms": [
+    {
+      "source_id": "hh", "aliases": ["headhunter", "api.hh.ru"], "name": "hh.ru", "url": "https://hh.ru", "kind": "platform",
+      "domains": ["hh.ru", "hh.kz", "hh.uz", "hh.ge", "hh.am", "cy.hh.ru", "rabota.by", "hh1.az"],
+      "regions": ["RU", "KZ", "UZ", "GE", "AM", "CY", "BY", "AZ"],
+      "public_search": true, "login": "optional", "access": ["api", "browser", "webfetch"],
+      "pagination": "API: page (0-based) + per_page; site: &page=N (0-based), 20 per page",
+      "date_sort": "API/site: order_by=publication_time",
+      "dates_on_list": true,
+      "rate_limit": "vacancy API answers 403 to third-party clients (checked 2026-12-15); site limits not verified",
+      "notes": "country domains share one vacancy id space", "last_verified": null
+    },
+    {
+      "source_id": "habr", "aliases": ["habr career"], "name": "Хабр Карьера", "url": "https://career.habr.com", "kind": "platform",
+      "domains": ["career.habr.com"], "regions": ["RU"],
+      "public_search": true, "login": "optional", "access": ["browser", "webfetch"],
+      "pagination": "?page=N (1-based)", "date_sort": null, "dates_on_list": null, "rate_limit": null,
+      "notes": null, "last_verified": null
+    },
+    {
+      "source_id": "getmatch", "name": "GetMatch", "url": "https://getmatch.ru", "kind": "platform",
+      "domains": ["getmatch.ru"], "regions": ["RU"],
+      "public_search": true, "login": "optional", "access": ["browser"],
+      "pagination": "scroll / «Показать ещё»", "date_sort": null, "dates_on_list": null, "rate_limit": null,
+      "notes": null, "last_verified": null
+    },
+    {
+      "source_id": "geekjob", "name": "GeekJob", "url": "https://geekjob.ru", "kind": "platform",
+      "domains": ["geekjob.ru"], "regions": ["RU"],
+      "public_search": true, "login": "optional", "access": ["browser", "webfetch"],
+      "pagination": "?page=N (1-based), «Следующая»", "date_sort": null, "dates_on_list": null, "rate_limit": null,
+      "notes": null, "last_verified": null
+    },
+    {
+      "source_id": "hirify", "name": "Hirify", "url": "https://hirify.me", "kind": "platform",
+      "domains": ["hirify.me"], "regions": [],
+      "public_search": null, "login": "required", "access": ["browser"],
+      "pagination": "scroll / «Load more»", "date_sort": null, "dates_on_list": null, "rate_limit": null,
+      "notes": "personal feed needs login; short link https://hirify.me/jobs/<id>", "last_verified": null
+    },
+    {
+      "source_id": "jobtoo", "name": "jobtoo", "url": "https://jobtoo.ru", "kind": "platform",
+      "domains": ["jobtoo.ru"], "regions": ["RU"],
+      "public_search": true, "login": null, "access": ["browser"],
+      "pagination": "next-page links", "date_sort": null, "dates_on_list": null, "rate_limit": null,
+      "notes": null, "last_verified": null
+    },
+    {
+      "source_id": "talent-move", "name": "talent-move", "url": "https://talent-move.ru", "kind": "platform",
+      "domains": ["talent-move.ru"], "regions": ["RU"],
+      "public_search": true, "login": null, "access": ["browser"],
+      "pagination": "next-page links", "date_sort": null, "dates_on_list": null, "rate_limit": null,
+      "notes": null, "last_verified": null
+    },
+    {
+      "source_id": "linkedin", "name": "LinkedIn", "url": "https://www.linkedin.com/jobs", "kind": "platform",
+      "domains": ["linkedin.com"], "regions": [],
+      "public_search": null, "login": "required", "access": ["browser"],
+      "pagination": "scroll / «Next»", "date_sort": null, "dates_on_list": null, "rate_limit": null,
+      "notes": "read only from tabs the user has opened; otherwise not_checked", "last_verified": null
+    },
+    {
+      "source_id": "threads", "name": "Threads", "url": "https://www.threads.com", "kind": "threads",
+      "domains": ["threads.com", "threads.net"], "regions": [],
+      "public_search": false, "login": "required", "access": ["browser"],
+      "pagination": "scroll within Advanced search date filter",
+      "date_sort": "search &filter=recent + Advanced search → Publication date → This week (Эта неделя) → Применить/Apply (required) before collect",
+      "dates_on_list": true, "rate_limit": null,
+      "notes": "choose «Эта неделя» then MUST click «Применить»; no badge / sheet still open = filter inactive, do not collect; never scroll unfiltered Recent",
+      "last_verified": "2026-12-12"
+    },
+    {
+      "source_id": "telegram", "aliases": ["tg"], "name": "Telegram (public channels)", "url": "https://t.me", "kind": "telegram",
+      "domains": ["t.me"], "regions": [],
+      "public_search": true, "login": "none", "access": ["browser", "webfetch"],
+      "pagination": "https://t.me/s/<channel>?before=<message_id>", "date_sort": "newest first by message id", "dates_on_list": true, "rate_limit": null,
+      "notes": "identity = channel/message_id", "last_verified": null
+    }
+  ]
+}

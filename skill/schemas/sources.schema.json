@@ -1,0 +1,52 @@
+{
+  "$id": "sources",
+  "description": "job-search-data/sources.json — per-source / per-query scan state across runs and the link-verification cache. Written only by scripts/sources.js.",
+  "type": "object",
+  "required": ["schema_version", "sources", "links"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "sources": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "links": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  },
+  "$defs": {
+    "source": {
+      "type": "object",
+      "required": ["last_attempt_at", "last_successful_scan_at", "last_full_rescan_at", "last_status", "queries"],
+      "properties": {
+        "last_attempt_at": { "type": ["string", "null"], "format": "date-time" },
+        "last_successful_scan_at": { "type": ["string", "null"], "format": "date-time" },
+        "last_full_rescan_at": { "type": ["string", "null"], "format": "date-time" },
+        "fingerprint": { "type": ["string", "null"] },
+        "last_status": { "type": ["string", "null"] },
+        "queries": { "type": "object" }
+      }
+    },
+    "query": {
+      "type": "object",
+      "required": ["last_successful_scan_at", "watermark", "cursor"],
+      "properties": {
+        "last_successful_scan_at": { "type": ["string", "null"], "format": "date-time" },
+        "fingerprint": { "type": "string" },
+        "cursor_fingerprint": { "type": "string" },
+        "cursor_mode": { "type": "string" },
+        "last_full_rescan_at": { "type": ["string", "null"], "format": "date-time" },
+        "watermark": { "type": ["string", "number", "null"] },
+        "cursor": { "type": ["string", "number", "null"] }
+      }
+    },
+    "link": {
+      "type": "object",
+      "required": ["status", "checked_at"],
+      "properties": {
+        "status": { "enum": ["ok", "not_found", "error", "closed"] },
+        "checked_at": { "type": "string", "format": "date-time" }
+      }
+    }
+  }
+}

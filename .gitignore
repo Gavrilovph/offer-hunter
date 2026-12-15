@@ -1,0 +1,21 @@
+# Third-party clones and the previous skill: reference material only
+/research/
+/reference/
+
+# Personal data never belongs in this repository
+# docs/ holds private planning notes
+/docs/
+job-search-data/
+job-searcher-data/
+*.pdf
+*.docx
+
+# Secrets and local files
+.env
+.env.*
+*.pem
+*.key
+.claude/settings.local.json
+.DS_Store
+node_modules/
+*.tmp

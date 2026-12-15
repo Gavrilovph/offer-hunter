@@ -1,0 +1,22 @@
+[
+  {
+    "opportunity_id": "src:hh:1001",
+    "action": "manual_required",
+    "cover_letter_sent": false,
+    "tg_hr_message_sent": false,
+    "applied_at": null,
+    "cover_letter_draft": "Здравствуйте! ...",
+    "notes": "Stage 1: drafts only",
+    "draft_hash": "a168131423d1cb15c2376fbdbaf583106984c998fc1a3d9f5be5831713a414f7"
+  },
+  {
+    "opportunity_id": "src:threads:C1abcXYZ",
+    "action": "manual_required",
+    "cover_letter_sent": false,
+    "tg_hr_message_sent": false,
+    "applied_at": null,
+    "cover_letter_draft": "Hello, team!\nI am a product analyst.",
+    "notes": "Stage 1: drafts only",
+    "draft_hash": "bd4d642e20d4b7f45b17b601950de25f7d1f25551a26bb9681755423ca10e0c4"
+  }
+]
