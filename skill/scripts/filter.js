@@ -66,7 +66,10 @@ function context(hit) {
 
 const sectionKind = hit => sectionAt(hit).kind;
 
-const isNegated = hit => hit.field !== 'title' && NEGATION_MARKERS.test(context(hit).clause);
+// «Не казино», "no gambling": the denial stands right before the term.
+const DENIED = /(?<![\p{L}\p{N}])(не|not|no|non)[\s-]+$/iu;
+const isNegated = hit => hit.field !== 'title' &&
+  (NEGATION_MARKERS.test(context(hit).clause) || DENIED.test(hit.text.slice(Math.max(0, hit.index - 8), hit.index)));
 
 // Classifies one occurrence of a tech term: required | optional | negated | context | ambiguous.
 function classifyOccurrence(hit) {
@@ -86,14 +89,21 @@ function classifyOccurrence(hit) {
 const LEVEL_RANK = { intern: 0, junior: 1, mid: 2, senior: 3, lead: 4 };
 const LEAD_TITLE = /(?<![\p{L}\p{N}])(lead|team\s*lead|tech\s*lead|тимлид|техлид|principal|staff\s+engineer|ведущ\p{L}*)(?![\p{L}\p{N}])/iu;
 const SENIOR_TITLE = /(?<![\p{L}\p{N}])(senior|sr\.?|сеньор|синьор|старш\p{L}*)(?![\p{L}\p{N}])/iu;
-const titleLevel = title => (LEAD_TITLE.test(title) ? 'lead' : SENIOR_TITLE.test(title) ? 'senior' : null);
+const MIDDLE_TITLE = /(?<![\p{L}\p{N}])(middle|mid|мидл\p{L}*|миддл\p{L}*)(?![\p{L}\p{N}])/iu;
+const JUNIOR_TITLE = /(?<![\p{L}\p{N}])(junior|джун|джуниор|младш\p{L}*)(?![\p{L}\p{N}])/iu;
+const TRAINEE_TITLE = /(?<![\p{L}\p{N}])(intern|trainee|apprentice)(?![\p{L}\p{N}])/iu;
+// «Junior/Middle» covers a middle developer, so only the top of the range matters.
+const TITLES_FROM = { mid: [MIDDLE_TITLE, SENIOR_TITLE, LEAD_TITLE], senior: [SENIOR_TITLE, LEAD_TITLE], lead: [LEAD_TITLE] };
+const reachesLevel = (title, level) => TITLES_FROM[level].some(r => r.test(title));
+// A range counts by its upper level («Middle/Senior» is senior), unless it is open to juniors as well.
+const titleLevel = title => (JUNIOR_TITLE.test(title) ? 'junior' : LEAD_TITLE.test(title) ? 'lead' : SENIOR_TITLE.test(title) ? 'senior' : null);
 
 function experience(o, p, docs) {
   if (o.requirements?.employment_type === 'probation') return res('experience', 'block', 'probation-hh', { source_id: o.id });
   if (p.experience_level && p.experience_level !== 'junior') {
     for (const d of docs) {
       if (/стажировк|стажер|стажером|ученик|ищем\s+стаж/iu.test(d.title)) return res('experience', 'block', 'intern', { evidence: d.title, source_id: d.id });
-      if (/(?<![\p{L}\p{N}])(junior|intern|trainee|apprentice|джун|джуниор)(?![\p{L}\p{N}])|младш\p{L}*\s+аналитик/iu.test(d.title)) return res('experience', 'block', 'junior', { evidence: d.title, source_id: d.id });
+      if (TRAINEE_TITLE.test(d.title) || (JUNIOR_TITLE.test(d.title) && !reachesLevel(d.title, p.experience_level))) return res('experience', 'block', 'junior', { evidence: d.title, source_id: d.id });
     }
   }
   // Two or more grades above the profile (junior → senior, mid → lead) is out of reach.
@@ -228,6 +238,14 @@ function workFormat(o, p, docs) {
   if (fields.size > 1 || text === 'mixed' || (text !== 'unknown' && fields.size && !fields.has(text))) return res('work_format', 'review', 'format-ambiguous');
   if (f === 'unknown') { f = fields.values().next().value || text; basis = fields.size ? 'field' : 'text'; }
   if (f === 'unknown') return res('work_format', 'review', 'format-not-stated', { complete: false });
+  const cities = p.office_locations || [];
+  if (allowed.includes(f) && f !== 'remote' && cities.length) {
+    const places = (o.snapshots?.length ? o.snapshots : [o]).map(s => s.location).filter(Boolean);
+    const named = [...places, ...docs.flatMap(d => [d.title, d.description])].some(s => s && cities.some(c => termRegex(c).test(s)));
+    if (!named) return places.length
+      ? res('work_format', 'block', 'office-elsewhere:' + places[0], { evidence: `${f}, ${places.join(' / ')}`, source_id: o.id })
+      : res('work_format', 'review', 'office-location-unknown', { complete: false });
+  }
   return allowed.includes(f)
     ? res('work_format', 'pass', 'work-format-match', { evidence: `${f} (${basis})` })
     : res('work_format', 'block', 'work-format-mismatch:' + f, { evidence: `${f} (${basis})`, source_id: o.id });
@@ -262,12 +280,18 @@ function globalBlockers(o, p, docs) {
   return res('global_blockers', 'pass', incomplete ? 'checked-title-only' : 'no-global-blocker', { complete: !incomplete });
 }
 
+// The title or the requirements ask for the user's main stack. A mention as a plus or background does not count.
+const asksForCoreStack = (p, docs) => (p.core_stack || []).some(t =>
+  findTerm(docs, t).some(h => ['required', 'ambiguous'].includes(classifyOccurrence(h))));
+
 function techBlockers(o, p, docs) {
   const globals = new Set((p.user_blockers_global || []).map(s => s.toLowerCase()));
   const list = (p.user_blockers_tech || []).filter(t => !globals.has(t.toLowerCase()));
   if (!list.length) return res('tech_blockers', 'skip', 'tech-blockers-not-configured');
+  // Such a vacancy stays visible: a blocked technology next to the main stack is at most a question for review.
+  const hasCore = asksForCoreStack(p, docs);
   if (docs.every(d => d.description == null)) {
-    for (const t of list) for (const d of docs) if (d.title && termRegex(t).test(d.title)) return res('tech_blockers', 'block', 'blocker-tech:' + t, { evidence: d.title, source_id: d.id });
+    if (!hasCore) for (const t of list) for (const d of docs) if (d.title && termRegex(t).test(d.title)) return res('tech_blockers', 'block', 'blocker-tech:' + t, { evidence: d.title, source_id: d.id });
     return res('tech_blockers', 'review', 'description-missing', { complete: false });
   }
   const ambiguous = [];
@@ -278,9 +302,10 @@ function techBlockers(o, p, docs) {
 
     const hits = findTerm(docs, t);
     const classes = hits.map(h => {
-      const c = classifyOccurrence(h);
+      const found = classifyOccurrence(h);
+      const c = hasCore && found === 'required' ? 'ambiguous' : found;
       // An annotation covers only this occurrence. Explicit requirements always win.
-      if (h.field === 'title' || (c === 'required' && REQUIRED_MARKERS.test(context(h).sentence))) return { h, c };
+      if (c === 'required' && (h.field === 'title' || REQUIRED_MARKERS.test(context(h).sentence))) return { h, c };
       const notes = usable.filter(e => {
         if (e.source_id !== h.doc.id) return false;
         const q = norm(e.quote);
@@ -289,7 +314,7 @@ function techBlockers(o, p, docs) {
       });
       if (notes.some(e => e.classification === 'required')) {
         if (c === 'optional' || c === 'negated' || notes.some(e => e.classification !== 'required')) return { h, c: 'ambiguous' };
-        if (notes.some(e => e.quote.trim().length > h.match.length)) return { h, c: 'required' };
+        if (notes.some(e => e.quote.trim().length > h.match.length)) return { h, c: hasCore ? 'ambiguous' : 'required' };
       }
       return { h, c: notes.find(e => e.classification !== 'required')?.classification || c };
     });

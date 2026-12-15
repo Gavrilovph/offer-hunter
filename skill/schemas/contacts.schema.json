@@ -1,0 +1,104 @@
+{
+  "$id": "contacts",
+  "description": "profile/contacts.json: inserted into documents by script. Claude does not read this file after it is saved.",
+  "type": "object",
+  "required": [
+    "schema_version"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": 1
+    },
+    "name": {
+      "type": "object",
+      "required": [
+        "ru",
+        "en"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ru": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "en": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        }
+      }
+    },
+    "city": {
+      "type": "object",
+      "required": [
+        "ru",
+        "en"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "ru": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "en": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        }
+      }
+    },
+    "email": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1
+    },
+    "phone": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1
+    },
+    "telegram": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1
+    },
+    "linkedin": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1
+    },
+    "github": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1
+    },
+    "website": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1
+    }
+  }
+}

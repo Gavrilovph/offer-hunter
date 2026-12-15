@@ -21,7 +21,7 @@ const MONTHS = ['января', 'февраля', 'марта', 'апреля', 
 const LABELS = {
   'probation-hh': 'стажировка (тип занятости hh)', intern: 'стажировка', junior: 'junior-позиция',
   'role-mismatch': 'не та роль', 'role-excluded': 'исключённая роль', 'RU-only': 'только РФ',
-  'geo-excluded': 'гео-исключение', 'geo-not-included': 'страна вне списка', 'work-format-mismatch': 'формат работы',
+  'geo-excluded': 'гео-исключение', 'geo-not-included': 'страна вне списка', 'work-format-mismatch': 'формат работы', 'office-elsewhere': 'офис в другом городе', 'office-location-unknown': 'город офиса не указан',
   'salary-below-floor': 'зарплата ниже порога', 'no-salary': 'зарплата не указана',
   'blocker-global': 'блокер', 'employer-excluded': 'исключённый работодатель', 'blocker-tech': 'технология в требованиях',
   'freshness-stale': 'устарела', 'freshness-closed': 'закрыта', 'already-applied': 'уже откликались', 'dismissed-by-user': 'скрыта пользователем',

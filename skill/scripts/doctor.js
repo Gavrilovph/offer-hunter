@@ -7,11 +7,11 @@ import { PLATFORMS } from './config.js';
 import { policyOf, STORE } from './pipeline.js';
 import { lockPath, recover } from './state.js';
 import { readJson, readJsonl } from './storage.js';
+import { profileStatus } from './user-profile.js';
 import { assertValid } from './validate.js';
 
 export const DEFAULT_DATA_DIR = join(homedir(), 'job-search-data');
 const MIN_NODE = 20;
-const PROFILE_FILES = ['profile/search.json', 'profile/facts.json'];
 
 const ok = detail => ({ status: 'ok', detail });
 const warn = detail => ({ status: 'warn', detail });
@@ -50,8 +50,8 @@ function checkRun(dir) {
 }
 
 function checkProfile(dir) {
-  const missing = PROFILE_FILES.filter(f => !existsSync(join(dir, f)));
-  return missing.length ? warn(`not set up yet: ${missing.join(', ')}`) : ok('present');
+  const { ready, missing } = profileStatus(dir);
+  return ready ? ok('ready for a search') : warn(`not finished: ${missing.join('; ')}`);
 }
 
 const CHECKS = {

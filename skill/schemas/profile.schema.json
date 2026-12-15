@@ -1,6 +1,6 @@
 {
   "$id": "profile",
-  "description": "profile.snapshot.json written by the agent from the user's search settings before each pipeline run. Empty / missing field = no filter (or documented default from config/defaults.json).",
+  "description": "Search settings (profile/search.json) and the run copy profile.snapshot.json, which scripts/user-profile.js completes with confirmed skills and experience. Empty / missing field = no filter (or documented default from config/defaults.json).",
   "type": "object",
   "required": ["schema_version"],
   "properties": {
@@ -29,8 +29,9 @@
     "geo_exclusions": { "type": "array", "items": { "type": "string" } },
     "geo_inclusions": { "type": ["array", "string", "null"] },
     "work_format": { "type": ["array", "string", "null"] },
+    "office_locations": { "type": "array", "items": { "type": "string" }, "description": "cities acceptable for office and hybrid work, every spelling; empty = any city" },
     "experience_years": { "type": ["number", "null"], "minimum": 0 },
-    "experience_level": { "enum": ["junior", "mid", "senior", "lead", null] },
+    "experience_level": { "enum": ["junior", "mid", "senior", "lead", null], "description": "lowest level the user wants to see, not an assessment of the user" },
     "english_level": { "enum": ["A1", "A2", "B1", "B2", "C1", "C2", "native", null] },
     "vacancy_languages": { "type": "array", "items": { "type": "string", "pattern": "^[a-z]{2}$" }, "description": "ISO 639-1 codes of languages the user can apply in; empty = no language filter" },
     "work_permit_countries": { "type": "array", "items": { "type": "string" } },
@@ -39,6 +40,7 @@
     "threads_vacancy_max_age_days": { "type": ["integer", "null"], "minimum": 1 },
     "pending_item_max_age_days": { "type": ["integer", "null"], "minimum": 1 },
     "discovery_interval_days": { "type": ["integer", "null"], "minimum": 1 },
+    "core_stack": { "type": "array", "items": { "type": "string" }, "description": "main technologies of the user; user_blockers_tech never hides a vacancy that also asks for one of them" },
     "user_blockers_tech": { "type": "array", "items": { "type": "string" } },
     "user_blockers_global": { "type": "array", "items": { "type": "string" } },
     "role_exclusions": { "type": "array", "items": { "type": "string" } },

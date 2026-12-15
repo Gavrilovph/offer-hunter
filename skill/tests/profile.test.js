@@ -21,6 +21,10 @@ test('coercions: work_format string, geo_inclusions "any", booleans, currency, e
   assert.equal(profile.english_level, 'B2');
 });
 
+test('core_stack accepts a comma list', () => {
+  assert.deepEqual(normalizeProfile({ core_stack: 'Vue, Nuxt' }).profile.core_stack, ['Vue', 'Nuxt']);
+});
+
 test('blocker in both global and tech lists produces a warning', () => {
   const { warnings } = normalizeProfile({ user_blockers_global: ['SAP'], user_blockers_tech: ['sap'] });
   assert.ok(warnings.some(w => w.includes('act as global')));

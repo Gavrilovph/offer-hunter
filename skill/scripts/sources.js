@@ -12,7 +12,7 @@ export const sourcesPath = dataDir => join(dataDir, 'sources.json');
 const DAY = 864e5;
 
 // Profile fields that define *what* is searched. Changing any of them triggers a full rescan.
-const SEARCH_FIELDS = ['job_title', 'keywords', 'role_aliases', 'geo_preference', 'geo_exclusions', 'geo_inclusions', 'work_format', 'experience_level', 'salary_floor', 'salary_currency', 'salary_period', 'show_no_salary', 'user_blockers_global', 'user_blockers_tech', 'role_exclusions', 'employer_exclusions', 'semantic_rules', 'vacancy_languages'];
+const SEARCH_FIELDS = ['job_title', 'keywords', 'role_aliases', 'geo_preference', 'geo_exclusions', 'geo_inclusions', 'work_format', 'office_locations', 'experience_level', 'salary_floor', 'salary_currency', 'salary_period', 'show_no_salary', 'user_blockers_global', 'user_blockers_tech', 'role_exclusions', 'employer_exclusions', 'semantic_rules', 'vacancy_languages'];
 const platformId = p => sourceIdOf(typeof p === 'string' ? p : p.domains?.[0] || p.url || p.name);
 export function searchFingerprint(profile, id = 'hh') {
   const platform = (profile.platforms || []).find(p => platformId(p) === id);

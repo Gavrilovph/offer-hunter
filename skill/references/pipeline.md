@@ -2,7 +2,7 @@
 
 The offline CLI `scripts/pipeline.js` owns identity, hard constraints, final decisions, ranking, run state and rendering. It never opens the network. Never hand-edit the files it generates and never re-implement its rules in a prompt.
 
-`P` is `scripts/pipeline.js` inside this skill, `D` is the data directory, `R` is the `run_dir` returned by `init`.
+`P` is `scripts/pipeline.js` and `U` is `scripts/user-profile.js` inside this skill, `D` is the data directory, `R` is the `run_dir` returned by `init`.
 
 ## Phases
 
@@ -10,6 +10,7 @@ The offline CLI `scripts/pipeline.js` owns identity, hard constraints, final dec
 |---|---|---|---|
 | Find an unfinished run | `node $P status $D` | `runs/*/state.json` | `next_phase`, `problems` |
 | Open a run | `node $P init $D --tz=<IANA>` | — | `run_dir`, lock |
+| Snapshot the profile | `node $U $D snapshot $R` | confirmed profile | `profile.snapshot.json` |
 | Plan | `node $P plan $R` | `profile.snapshot.json` | `plan.json`: queries, scan windows, sources |
 | Collect | `node $P collect $R` | `parts/<source_id>.json` | `raw_vacancies.json` |
 | Queue full texts | `node $P enrich $R` | raw records | `enrichment_queue.json` |

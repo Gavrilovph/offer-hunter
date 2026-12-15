@@ -29,18 +29,20 @@ node "${CLAUDE_SKILL_DIR}/scripts/doctor.js"
 - A `fail` blocks the work that depends on it. Explain the problem and the fix.
 - An unfinished run is a `warn`: offer to continue it before starting another.
 - If the data directory is missing, ask before creating it with `--init`.
+- An unfinished profile is a `warn`: offer to continue the interview from where it stopped.
 
 ## What works now
 
 | Request | Do |
 |---|---|
 | Check the setup | Run the doctor and summarize it |
+| Set up, continue or change the profile, new resume | `modes/onboarding.md` |
 | Feedback on a vacancy, "already applied" | Feedback below |
 | Show or undo feedback | Feedback below |
 | Questions about past runs | `references/run-journal.md` |
 | Run or recover the offline pipeline on prepared inputs | `references/pipeline.md`, then `references/filters.md` for assessment |
 
-**Not built yet:** profile interview, automatic collection, resume and letter preparation, application stages after "applied", LinkedIn reading, rule proposals. If the user asks for one of these, say plainly that it is not ready. Do not improvise it, and do not collect vacancies by hand as a substitute unless the user asks for a one-off.
+**Not built yet:** automatic collection, resume and letter preparation, application stages after "applied", LinkedIn reading, rule proposals. If the user asks for one of these, say plainly that it is not ready. Do not improvise it, and do not collect vacancies by hand as a substitute unless the user asks for a one-off.
 
 ## Rules that cannot be overridden
 

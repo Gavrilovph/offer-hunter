@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "questions": [
+    {
+      "id": "role",
+      "fields": [
+        "job_title",
+        "role_aliases",
+        "keywords"
+      ],
+      "ask": "Какие должности искать? Предложу список названий, а вы поправите.",
+      "note": "Offer titles in Russian and English. Put search words in keywords."
+    },
+    {
+      "id": "stack",
+      "fields": [
+        "core_stack",
+        "user_blockers_tech",
+        "semantic_rules"
+      ],
+      "ask": "Какая технология у вас основная и какие вакансии скрывать, если её в них нет? Например, только React или Angular.",
+      "note": "core_stack lists every spelling of the main technology. user_blockers_tech holds exact names: it hides a vacancy that requires one and does not ask for core_stack. A rule that needs judgement goes to semantic_rules."
+    },
+    {
+      "id": "residency",
+      "fields": [
+        "geo_exclusions",
+        "work_permit_countries"
+      ],
+      "ask": "Подходят ли вакансии, где нужно находиться в России или оформляться только по российскому договору?",
+      "note": "If not, add RU-only to geo_exclusions. work_permit_countries lists ISO codes where the user may work legally."
+    },
+    {
+      "id": "salary",
+      "fields": [
+        "salary_floor",
+        "salary_currency",
+        "salary_period",
+        "salary_gross",
+        "show_no_salary"
+      ],
+      "ask": "Ниже какой суммы вакансии не показывать? Это на руки или до налогов? Показывать ли вакансии без зарплаты?",
+      "note": "All null means no floor. salary_gross: true = before tax."
+    },
+    {
+      "id": "level",
+      "fields": [
+        "experience_level"
+      ],
+      "ask": "На какой уровень вы ищете: junior, middle или senior?",
+      "note": "The lowest level to show. Titles two levels above it are hidden, one level above stays visible. «Junior and middle» is junior, «middle and senior» is mid."
+    },
+    {
+      "id": "format",
+      "fields": [
+        "work_format",
+        "office_locations",
+        "geo_preference"
+      ],
+      "ask": "Только удалёнка или подойдёт гибрид в вашем городе?",
+      "note": "work_format is a list of remote, hybrid, office. When office or hybrid is accepted, office_locations lists the cities in every spelling, otherwise []."
+    },
+    {
+      "id": "languages",
+      "fields": [
+        "vacancy_languages",
+        "english_level"
+      ],
+      "ask": "На каких языках готовы работать и проходить собеседования?",
+      "note": "vacancy_languages uses two-letter codes. Vacancies in other languages are blocked."
+    },
+    {
+      "id": "exclusions",
+      "fields": [
+        "role_exclusions",
+        "employer_exclusions",
+        "user_blockers_global"
+      ],
+      "ask": "Какие компании, сферы или роли исключить полностью? Например, казино или аутстафф.",
+      "note": "user_blockers_global blocks an exact word form anywhere in the text: list unambiguous industry words in the forms vacancies use. A word that also has an innocent meaning («crypto» as a payment method) goes to semantic_rules as a single word, and the assessment decides. Suggest excluding the current employer and internships."
+    },
+    {
+      "id": "sources",
+      "fields": [
+        "platforms",
+        "platform_exclusions",
+        "telegram_channels"
+      ],
+      "ask": "Где искать? По умолчанию: hh.ru, Хабр Карьера, Himalayas и Telegram-каналы geekjobs и forfrontend. Какие каналы добавить?",
+      "note": "Keep threads in platform_exclusions until it is supported."
+    },
+    {
+      "id": "timezone",
+      "fields": [
+        "timezone"
+      ],
+      "ask": "В каком часовом поясе показывать даты?",
+      "note": "IANA name. Offer the one that matches the user's city."
+    }
+  ]
+}
