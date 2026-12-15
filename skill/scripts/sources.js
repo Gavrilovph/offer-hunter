@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadSchema, validate, ValidationError } from './validate.js';
 import { readJson, writeJson, sha256 } from './storage.js';
-import { setting } from './config.js';
+import { setting, PLATFORMS } from './config.js';
 import { sourceIdOf, sourceKindOf, pageUrl, hasContact } from './normalize.js';
 import { docsOf, originGap } from './filter.js';
 import { normUrl } from './dedup.js';
@@ -12,7 +12,7 @@ export const sourcesPath = dataDir => join(dataDir, 'sources.json');
 const DAY = 864e5;
 
 // Profile fields that define *what* is searched. Changing any of them triggers a full rescan.
-const SEARCH_FIELDS = ['job_title', 'keywords', 'role_aliases', 'geo_preference', 'geo_exclusions', 'geo_inclusions', 'work_format', 'office_locations', 'experience_level', 'salary_floor', 'salary_currency', 'salary_period', 'show_no_salary', 'user_blockers_global', 'user_blockers_tech', 'role_exclusions', 'employer_exclusions', 'semantic_rules', 'vacancy_languages'];
+const SEARCH_FIELDS = ['job_title', 'keywords', 'role_aliases', 'geo_preference', 'geo_exclusions', 'geo_inclusions', 'work_format', 'office_locations', 'experience_level', 'salary_floor', 'salary_currency', 'salary_period', 'show_no_salary', 'user_blockers_global', 'user_blockers_tech', 'role_exclusions', 'excluded_duties', 'employer_exclusions', 'semantic_rules', 'vacancy_languages'];
 const platformId = p => sourceIdOf(typeof p === 'string' ? p : p.domains?.[0] || p.url || p.name);
 export function searchFingerprint(profile, id = 'hh') {
   const platform = (profile.platforms || []).find(p => platformId(p) === id);
@@ -72,6 +72,14 @@ export function scanWindow(entry, profile, now, sourceId) {
   return { mode: 'incremental', since: new Date(new Date(entry.last_successful_scan_at) - overlapDays * DAY).toISOString(), reason: `since last successful scan minus ${overlapDays} days overlap` };
 }
 
+const CYRILLIC = /[а-яё]/i;
+const LATIN_ONLY = new Set(PLATFORMS.filter(p => p.latin_queries).map(p => p.source_id));
+// International sites index English text only: Russian terms would waste requests there.
+const termsFor = (id, terms) => {
+  const latin = LATIN_ONLY.has(id) ? terms.filter(t => !CYRILLIC.test(t)) : [];
+  return latin.length ? latin : terms;
+};
+
 // plan.json for the run: what to scan per source and per query/channel, and where partial scans stopped.
 export function scanPlan(profile, sources, now) {
   const terms = unique([profile.job_title, ...(profile.keywords || []), ...(profile.role_aliases || [])]);
@@ -80,7 +88,7 @@ export function scanPlan(profile, sources, now) {
     const w = scanWindow(entry, profile, now, id);
     const keys = id === 'telegram' ? (profile.telegram_channels || []).map(channel)
       : id === 'threads' ? [...(profile.threads_queries?.length ? profile.threads_queries : terms),
-        ...(profile.threads_accounts || []).map(a => '@' + a.replace(/^@/, '').toLowerCase())] : terms;
+        ...(profile.threads_accounts || []).map(a => '@' + a.replace(/^@/, '').toLowerCase())] : termsFor(id, terms);
     const queries = unique(keys).map(key => {
       const q = Object.hasOwn(entry?.queries || {}, key) ? entry.queries[key] : null;
       const fp = searchFingerprint(profile, id);
@@ -93,6 +101,7 @@ export function scanPlan(profile, sources, now) {
     });
     return { source_id: id, ...w, queries };
   });
+  if (!setting(profile, 'discovery_enabled')) return plan;
   const last = [profile.last_full_discovery_date, sources.sources.discovery?.last_successful_scan_at]
     .filter(Boolean).sort((a, b) => Date.parse(b) - Date.parse(a))[0];
   const next = last ? new Date(Date.parse(last) + setting(profile, 'discovery_interval_days') * DAY) : now;

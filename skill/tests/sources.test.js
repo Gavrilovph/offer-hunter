@@ -7,7 +7,7 @@ const NOW = new Date('2026-12-10T12:00:00Z');
 const P = normalizeProfile({
   job_title: 'системный аналитик', keywords: ['системный аналитик'],
   platforms: ['hh.ru', { name: 'Habr', domains: ['career.habr.com'] }, 'superjob.ru'], platform_exclusions: ['superjob.ru'],
-  telegram_channels: ['analyst_jobs'], threads_queries: ['вакансия аналитик'],
+  telegram_channels: ['analyst_jobs'], threads_queries: ['вакансия аналитик'], discovery_enabled: true,
 }).profile;
 const day = n => new Date(NOW - n * 864e5).toISOString();
 const entry = over => ({ last_attempt_at: day(1), last_successful_scan_at: day(1), last_full_rescan_at: day(2), last_status: 'checked', fingerprint: searchFingerprint(P), queries: {}, ...over });
@@ -130,6 +130,18 @@ test('missing channels make coverage partial and retain previous window', () => 
   assert.deepEqual(next.queries.map(q => q.watermark), [22, null, null]);
   assert.equal(reconcileLedger(l, plan).sources[0].status, 'partial');
   assert.throws(() => reconcileLedger(ledger([...l.sources, ...l.sources]), plan), /duplicate/);
+});
+
+test('the search for new platforms is planned only when it is enabled', () => {
+  const { discovery_enabled, ...p } = P;
+  assert.ok(!scanPlan(p, emptySources(), NOW).some(s => s.source_id === 'discovery'));
+});
+
+test('an international site gets no Russian search terms, unless there is nothing else to search', () => {
+  const keys = p => scanPlan(p, emptySources(), NOW).find(s => s.source_id === 'himalayas').queries.map(q => q.key);
+  const p = { ...P, platforms: ['himalayas.app'], job_title: 'Frontend-разработчик', keywords: ['frontend', 'фронтенд'] };
+  assert.deepEqual(keys(p), ['frontend']);
+  assert.deepEqual(keys({ ...p, keywords: [] }), ['Frontend-разработчик']);
 });
 
 test('discovery cadence, independent cursors and scan depths', () => {

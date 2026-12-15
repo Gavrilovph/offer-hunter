@@ -1,0 +1,16 @@
+@page { size: A4; margin: 14mm 16mm; }
+* { box-sizing: border-box; }
+body { margin: 0 auto; max-width: 178mm; color: #1c1f24; font: 10.5pt/1.42 "Helvetica Neue", Helvetica, Arial, sans-serif; }
+h1 { margin: 0; font-size: 21pt; line-height: 1.15; letter-spacing: -0.2pt; }
+.position { margin: 2pt 0 5pt; font-size: 12pt; color: #2f5d8a; }
+.contacts { margin: 0; color: #4a5058; }
+a { color: inherit; text-decoration: none; }
+h2 { margin: 13pt 0 5pt; padding-bottom: 2pt; border-bottom: 0.7pt solid #c9d0d8; color: #2f5d8a; font-size: 11.5pt; break-after: avoid; }
+p { margin: 0; }
+.role { margin-bottom: 8pt; }
+.role-head { display: flex; justify-content: space-between; gap: 12pt; break-after: avoid; }
+.role-head h3 { margin: 0; font-size: 10.8pt; }
+.dates { color: #4a5058; white-space: nowrap; }
+ul { margin: 3pt 0 0; padding-left: 13pt; }
+li { margin-bottom: 2.5pt; break-inside: avoid; }
+.skills p, .plain p { margin-bottom: 2.5pt; }

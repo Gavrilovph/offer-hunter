@@ -19,6 +19,13 @@ test('junior and intern titles alone are still hidden', () => {
   assert.equal(experience('Стажер / middle frontend').result, 'block');
 });
 
+test('heads, principals and staff engineers are out of reach for a middle developer', () => {
+  for (const title of ['Head of Frontend (UI)', 'Главный Fullstack разработчик', 'Staff Software Engineer, Frontend', 'Staff Frontend UX Platform Engineer', 'Руководитель группы фронтенда']) {
+    assert.equal(experience(title, 'junior').reason_code, 'seniority-above-profile', title);
+  }
+  assert.equal(experience('Frontend Developer (staff augmentation)', 'junior').result, 'pass');
+});
+
 test('a range counts by its upper level, unless it is open to juniors as well', () => {
   for (const title of ['Middle Frontend Developer', 'Middle+ Vue Developer', 'Junior/Middle/Senior Frontend']) assert.equal(experience(title, 'junior').result, 'pass', title);
   for (const title of ['Middle/Senior Vue Developer', 'Middle+ / Senior Frontend', 'Мидл/сеньор фронтенд', 'Senior Frontend Developer', 'Старший фронтенд-разработчик', 'Team Lead Frontend', 'Senior/Lead Frontend']) assert.equal(experience(title, 'junior').result, 'block', title);

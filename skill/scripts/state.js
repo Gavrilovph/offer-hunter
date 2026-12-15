@@ -180,13 +180,14 @@ export function recover(dataDir) {
     const p = state.phases[name] || phase();
     if (p.status === 'pending' && (name === 'assess' || name === 'drafts')) {
       const data = readJson(join(runDir, name === 'assess' ? 'opportunities.json' : 'filtered_vacancies.json'));
-      const needed = name === 'assess' ? data.opportunities.filter(o => o.assessment_required) : data.results.filter(r => r.evaluation.decision === 'pass');
       const file = join(runDir, FILE_FOR[name]);
       try {
         const supplied = existsSync(file) ? assertValid(name === 'assess' ? 'assessments' : 'apply-results', readJson(file)) : null;
-        const entries = name === 'assess' ? supplied?.assessments : supplied;
-        if (needed.every(o => entries?.some(a => a.opportunity_id === o.opportunity_id &&
-          (name === 'assess' ? a.input_hash === o.input_hash : a.draft_hash === o.draft_hash && a.cover_letter_draft?.trim())))) continue;
+        // Every opportunity needs an assessment. Drafts are optional, but a supplied one must match its vacancy.
+        const ready = name === 'assess'
+          ? data.opportunities.filter(o => o.assessment_required).every(o => supplied?.assessments.some(a => a.opportunity_id === o.opportunity_id && a.input_hash === o.input_hash))
+          : (supplied || []).every(a => data.results.some(r => r.opportunity_id === a.opportunity_id && r.draft_hash === a.draft_hash));
+        if (ready) continue;
       } catch (e) { problems.push(e.message); }
     }
     const issues = p.status === 'completed' ? artifactProblems(runDir, name) : [];

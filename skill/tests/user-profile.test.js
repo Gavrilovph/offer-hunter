@@ -18,7 +18,7 @@ const SEARCH = {
   core_stack: ['Vue'], user_blockers_tech: ['Angular'], semantic_rules: [], geo_exclusions: ['RU-only'], work_permit_countries: ['AM'],
   salary_floor: null, salary_currency: null, salary_period: null, salary_gross: null, show_no_salary: true,
   experience_level: 'mid', work_format: ['remote'], office_locations: [], geo_preference: 'Ереван', vacancy_languages: ['ru', 'en'], english_level: 'C1',
-  role_exclusions: [], employer_exclusions: [], user_blockers_global: [],
+  role_exclusions: [], excluded_duties: [], employer_exclusions: [], user_blockers_global: [],
   platforms: ['hh.ru'], platform_exclusions: ['threads'], telegram_channels: [], timezone: 'Asia/Yerevan',
 };
 const newDir = () => mkdtempSync(join(tmpdir(), 'jso-profile-'));
@@ -75,7 +75,7 @@ test('a snapshot needs answers, a confirmed role and a confirmed skill, and hold
   const snapshot = JSON.parse(readFileSync(join(run_dir, 'profile.snapshot.json'), 'utf8'));
   assert.deepEqual(snapshot.skills, ['Vue 3', 'Vue', 'Vue.js']);
   assert.equal(snapshot.experience_years, 3);
-  assert.deepEqual(runPipeline('plan', run_dir, { now: NOW }).plan.sources, ['hh:first', 'discovery:discovery']);
+  assert.deepEqual(runPipeline('plan', run_dir, { now: NOW }).plan.sources, ['hh:first']);
 });
 
 test('contacts stay out of the status and the snapshot', () => {

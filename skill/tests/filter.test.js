@@ -92,6 +92,23 @@ test('RU-only stated only in the listing snippet blocks', () => {
   assert.equal(r.blocked_reason, 'RU-only');
 });
 
+test('a frontend developer can hide fullstack and game roles by title', () => {
+  const p = normalizeProfile({ job_title: 'Frontend-разработчик', role_exclusions: ['fullstack', 'full stack', 'фулстек', 'game developer'] }).profile;
+  const reason = title => evaluate(vacancy(title, 'Разработка интерфейсов на Vue.'), p, NOW).blocked_reason;
+  for (const title of ['Middle Fullstack Developer (React / Vue + Nest.js)', 'Fullstack-разработчик (PHP + Vue), Middle++', 'Frontend/Full-stack разработчик', 'Фулстек-разработчик', 'Middle Front-end Game Developer']) {
+    assert.match(reason(title) || '', /^role-excluded:/, title);
+  }
+  assert.equal(reason('Frontend-разработчик (Vue)'), null);
+});
+
+test('remote work from the territory of Russia is RU-only unless other countries are listed', () => {
+  const geo = text => evaluate(vacancy('Системный аналитик', text, { work_format: 'remote' }), AUDIT, NOW).blocked_reason;
+  assert.equal(geo('Формат работы: удалённо (с территории РФ, UTC +3).'), 'RU-only');
+  assert.equal(geo('Полностью удалённая работа из любой точки РФ.'), 'RU-only');
+  assert.notEqual(geo('Удалённо с территории РФ и СНГ.'), 'RU-only');
+  assert.notEqual(geo('Можно работать из любой точки России или других стран.'), 'RU-only');
+});
+
 test('null description -> needs_review (incomplete), never pass', () => {
   const r = evaluate(vacancy('Системный аналитик', null, { work_format: 'remote' }), AUDIT, NOW);
   assert.equal(r.decision, 'needs_review');

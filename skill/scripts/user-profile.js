@@ -16,7 +16,7 @@ const DERIVED = ['schema_version', 'skills', 'experience_years', 'history', 'for
 
 const fileOf = (dataDir, name) => join(dataDir, 'profile', `${name}.json`);
 const load = (dataDir, name, fallback) => (existsSync(fileOf(dataDir, name)) ? readJson(fileOf(dataDir, name)) : fallback);
-const loadSearch = dataDir => normalizeProfile(load(dataDir, 'search', {})).profile;
+export const loadSearch = dataDir => normalizeProfile(load(dataDir, 'search', {})).profile;
 export const loadFacts = dataDir => assertRegistry(load(dataDir, 'facts', emptyRegistry()));
 const saveFacts = (dataDir, registry) => writeJson(fileOf(dataDir, 'facts'), registry);
 

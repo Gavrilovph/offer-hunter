@@ -23,6 +23,7 @@
           "login": { "enum": ["none", "optional", "required", null] },
           "access": { "type": "array", "items": { "enum": ["api", "browser", "webfetch"] } },
           "pagination": { "type": ["string", "null"] },
+          "latin_queries": { "type": "boolean", "description": "search terms in Cyrillic are skipped on this platform" },
           "date_sort": { "type": ["string", "null"], "description": "how to request newest-first; null = no proven date sort (no early cut-off)" },
           "dates_on_list": { "type": ["boolean", "null"] },
           "rate_limit": { "type": ["string", "null"] },

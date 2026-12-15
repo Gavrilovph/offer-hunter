@@ -42,6 +42,29 @@ export function addFeedback(dataDir, input, now = new Date()) {
   return record;
 }
 
+// The user's own list of applications from hh.ru. Importing it again adds only what has changed.
+const HH_STATUS = { RESPONSE: 'ждёт ответа', INVITATION: 'приглашение', DISCARD: 'отказ' };
+const APPLICATION_DAYS = 365;
+
+export function importApplications(dataDir, items, now = new Date()) {
+  if (!Array.isArray(items)) throw new FeedbackError('expected a JSON array of applications');
+  items.forEach((a, i) => {
+    if (!/^\d+$/.test(a?.vacancy_id) || !a.status || Number.isNaN(Date.parse(a.applied_at))) throw new FeedbackError(`application ${i + 1} needs vacancy_id, status and applied_at`);
+  });
+  const out = { added: 0, updated: 0, unchanged: 0, too_old: 0 };
+  for (const a of items) {
+    if (now - Date.parse(a.applied_at) > APPLICATION_DAYS * 864e5) { out.too_old++; continue; }
+    const opportunity_id = `src:hh:${a.vacancy_id}`;
+    const note = `hh.ru: ${HH_STATUS[a.status] || a.status}, отклик ${a.applied_at.slice(0, 10)}`;
+    const known = activeFeedback(loadFeedback(dataDir)).filter(r => r.type === 'applied' && r.opportunity_id === opportunity_id);
+    if (known.some(r => r.note === note)) { out.unchanged++; continue; }
+    addFeedback(dataDir, { type: 'applied', opportunity_id, company: a.company, title: a.title, url: `https://hh.ru/vacancy/${a.vacancy_id}`, note }, now);
+    for (const r of known) addFeedback(dataDir, { type: 'undo', ref: r.id }, now);
+    out[known.length ? 'updated' : 'added']++;
+  }
+  return out;
+}
+
 const pairKey = (a, b) => [a, b].sort().join('|');
 
 // What the pipeline takes from active feedback.

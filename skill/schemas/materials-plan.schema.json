@@ -1,0 +1,43 @@
+{
+  "$id": "materials-plan",
+  "description": "What Claude writes for one vacancy. Employers, titles, dates, skill levels, contacts and education are inserted by the program, so there is no place for them here.",
+  "type": "object",
+  "required": ["schema_version", "vacancy_id", "language", "summary", "skills", "roles", "letter"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": { "const": 1 },
+    "vacancy_id": { "type": "string", "minLength": 1 },
+    "language": { "enum": ["ru", "en"] },
+    "summary": { "type": "array", "minItems": 1, "maxItems": 4, "items": { "$ref": "#/$defs/claim" } },
+    "skills": { "type": "array", "minItems": 1, "maxItems": 8, "items": {
+      "type": "object", "required": ["title", "ids"], "additionalProperties": false,
+      "properties": { "title": { "type": "string", "minLength": 1 }, "ids": { "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "^sk-[1-9]\\d*$" } } }
+    } },
+    "roles": { "type": "array", "description": "Every confirmed role is printed. This only adds its bullets.", "items": {
+      "type": "object", "required": ["id", "bullets"], "additionalProperties": false,
+      "properties": { "id": { "type": "string", "pattern": "^role-[1-9]\\d*$" }, "bullets": { "type": "array", "maxItems": 8, "items": { "$ref": "#/$defs/claim" } } }
+    } },
+    "projects": { "type": "array", "maxItems": 5, "description": "Work outside of employment", "items": { "$ref": "#/$defs/claim" } },
+    "letter": { "type": "array", "minItems": 1, "maxItems": 6, "description": "Paragraphs", "items": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/sentence" } } },
+    "answers": { "type": "array", "maxItems": 20, "items": {
+      "type": "object", "required": ["question", "answer"], "additionalProperties": false,
+      "properties": { "question": { "type": "string", "minLength": 1 }, "answer": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/sentence" } } }
+    } }
+  },
+  "$defs": {
+    "claim": {
+      "type": "object", "required": ["text", "facts"], "additionalProperties": false,
+      "properties": {
+        "text": { "type": "string", "minLength": 1, "description": "`{experience}` is replaced with the confirmed years of experience" },
+        "facts": { "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "^(f|sk|role|edu|cert|lang)-[1-9]\\d*$" } }
+      }
+    },
+    "sentence": {
+      "type": "object", "required": ["text"], "additionalProperties": false,
+      "properties": {
+        "text": { "type": "string", "minLength": 1 },
+        "facts": { "type": "array", "items": { "type": "string", "pattern": "^(f|sk|role|edu|cert|lang|no)-[1-9]\\d*$" }, "description": "Empty only for a sentence that says nothing about the candidate. `no-N` supports an honest «I have not worked with it»" }
+      }
+    }
+  }
+}

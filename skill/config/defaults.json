@@ -5,6 +5,7 @@
   "threads_vacancy_max_age_days": 30,
   "pending_item_max_age_days": 60,
   "future_date_tolerance_minutes": 5,
+  "discovery_enabled": false,
   "discovery_interval_days": 7,
   "threads_first_run_days": 30,
   "threads_overlap_days": 3,

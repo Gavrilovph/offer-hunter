@@ -74,10 +74,12 @@ test('«Черновики писем»: one entry per draft with anchor, title 
   assert.doesNotMatch(section, /^> /m);
 });
 
-test('every pass needs a cover letter draft', () => {
+test('a search report does not need cover letter drafts', () => {
   const { inputs } = evaluated();
-  inputs.applyResults = inputs.applyResults.slice(0, 1);
-  assert.throws(() => generateReport(inputs), /no cover_letter_draft for pass src:threads:C1abcXYZ/);
+  inputs.applyResults = [];
+  const { markdown } = generateReport(inputs);
+  assert.match(markdown, /## Черновики писем \[0\]\nНет черновиков/);
+  assert.doesNotMatch(markdown, /#letter-/);
 });
 
 test('self-check: a letter link without its anchor is reported', () => {

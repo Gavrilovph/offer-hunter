@@ -134,8 +134,6 @@ export function buildReportModel({ filtered, ledger, applyResults = [], profile,
     if (a.draft_hash !== r.draft_hash) throw new Error('stale draft for ' + a.opportunity_id);
   }
   const drafts = new Map(applyResults.filter(a => a.cover_letter_draft?.trim()).map(a => [a.opportunity_id, a.cover_letter_draft]));
-  const noDraft = filtered.results.filter(r => r.evaluation.decision === 'pass' && !drafts.has(r.opportunity_id)).map(r => r.opportunity_id);
-  if (noDraft.length) throw new Error(`apply_results: no cover_letter_draft for pass ${noDraft.join(', ')}`);
 
   const newSources = new Set(ledger.sources.filter(s => s.new_platform).map(s => s.source_id));
   const visible = filtered.results.filter(r => r.evaluation.decision !== 'block');

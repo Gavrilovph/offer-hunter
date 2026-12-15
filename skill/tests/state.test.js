@@ -256,14 +256,17 @@ test('edited inputs and missing report copies stop finish before persisting', ()
   }
 });
 
-test('missing assessment and required drafts are resumable phases', () => {
+test('a missing assessment or a stale draft is a resumable phase, missing drafts are not', () => {
   const r = newRun();
   for (const cmd of ['plan', 'normalize', 'dedup']) runPipeline(cmd, r.runDir, { now: NOW });
   writeFileSync(join(r.runDir, FILES.assessments), '{"schema_version":1,"assessments":[]}');
   assert.equal(recover(r.dataDir).next_phase, 'assess');
   cpSync(join(FIXTURE, FILES.assessments), join(r.runDir, FILES.assessments));
   runPipeline('evaluate', r.runDir, { now: NOW });
-  writeFileSync(join(r.runDir, FILES.applyResults), '[]');
+  assert.equal(recover(r.dataDir).next_phase, 'report');
+  const drafts = JSON.parse(readFileSync(join(FIXTURE, FILES.applyResults)));
+  drafts[0].draft_hash = '0'.repeat(64);
+  writeFileSync(join(r.runDir, FILES.applyResults), JSON.stringify(drafts));
   assert.equal(recover(r.dataDir).next_phase, 'drafts');
 });
 
@@ -319,7 +322,7 @@ test('same-day export is unique, restricted to reports and checked before cleanu
 test('metrics distinguish coverage, fresh results, missing assessments and known links', () => {
   const a = newRun();
   const metrics = fullRun(a).finish.metrics;
-  assert.deepEqual([metrics.planned_tasks, metrics.checked_tasks, metrics.unassessed, metrics.new_opportunities], [13, 8, 0, 7]);
+  assert.deepEqual([metrics.planned_tasks, metrics.checked_tasks, metrics.unassessed, metrics.new_opportunities], [11, 6, 0, 7]);
   const next = fullRun(newRun(a.dataDir)).finish.metrics;
   assert.equal(next.new_opportunities, 4);
   assert.ok(Object.hasOwn(next.phase_seconds, 'evaluate'));

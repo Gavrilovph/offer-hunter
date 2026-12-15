@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "user_agent": "job-search-os/0.1 (personal use)",
+  "timeout_ms": 30000,
+  "pause_seconds": { "search": [4, 8], "details": [5, 12] },
+  "search_pages_per_query": 5,
+  "details_per_source": 30,
+  "requests_per_source": 60,
+  "failures_before_stop": 3,
+  "slow_days_after_stop": 7,
+  "slow_factor": 2
+}

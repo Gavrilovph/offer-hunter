@@ -1,6 +1,8 @@
 # Pipeline contract
 
-The offline CLI `scripts/pipeline.js` owns identity, hard constraints, final decisions, ranking, run state and rendering. It never opens the network. Never hand-edit the files it generates and never re-implement its rules in a prompt.
+`modes/search.md` is the normal way to run all of this: `collectors/run.js` performs every step up to the assessment. Use the steps below to recover a run.
+
+The offline CLI `scripts/pipeline.js` owns identity, hard constraints, final decisions, ranking, run state and rendering. It never opens the network: only `collectors/` does, within the limits of `config/collectors.json`. Never hand-edit the files it generates and never re-implement its rules in a prompt.
 
 `P` is `scripts/pipeline.js` and `U` is `scripts/user-profile.js` inside this skill, `D` is the data directory, `R` is the `run_dir` returned by `init`.
 
@@ -17,9 +19,9 @@ The offline CLI `scripts/pipeline.js` owns identity, hard constraints, final dec
 | Apply full texts | `node $P enrich-apply $R <batch.json>` | page results keyed by URL | updated raw records |
 | Normalize | `node $P normalize $R` | raw records, `sources_ledger.json` | `normalized_vacancies.json` |
 | Group | `node $P dedup $R` | normalized records, history, feedback | `opportunities.json` |
-| Assess | Claude, see `references/filters.md` | opportunities marked `assessment_required` | `assessments.json` |
+| Assess | Claude through `scripts/assess.js`, see `references/filters.md` | opportunities marked `assessment_required` | `assessments.json` |
 | Decide and rank | `node $P evaluate $R` | assessments | `filtered_vacancies.json` |
-| Draft | Claude | results with decision `pass` | `apply_results.json` |
+| Draft (optional) | Claude | results chosen by the user | `apply_results.json` |
 | Report | `node $P report $R --report=$D/reports/<run_id>.md` | results, ledger, drafts | `report.md` and its copy |
 | Finish | `node $P finish $R` | everything above | history, scan state, journal |
 
@@ -31,7 +33,7 @@ Every input follows its schema in `schemas/`. Write a source file even when it f
 
 ## Full texts
 
-Process the queue round by round and save each batch under `parts/tmp/`. A page that cannot be opened is recorded as unavailable, never skipped. A repost stays queued until its original page is checked or the failed lookup is documented.
+Process the queue round by round and save each batch under `parts/tmp/`. A page that cannot be opened is recorded as `error` or `not_found`, and a page left unopened because of a limit or a refusal as `unchecked`. Nothing is skipped silently. A repost stays queued until its original page is checked or the failed lookup is documented.
 
 ## Recovery
 

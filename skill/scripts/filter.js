@@ -87,7 +87,7 @@ function classifyOccurrence(hit) {
 // ---------- criteria ----------
 
 const LEVEL_RANK = { intern: 0, junior: 1, mid: 2, senior: 3, lead: 4 };
-const LEAD_TITLE = /(?<![\p{L}\p{N}])(lead|team\s*lead|tech\s*lead|тимлид|техлид|principal|staff\s+engineer|ведущ\p{L}*)(?![\p{L}\p{N}])/iu;
+const LEAD_TITLE = /(?<![\p{L}\p{N}])(lead|team\s*lead|tech\s*lead|тимлид\p{L}*|техлид\p{L}*|principal|head\s+of|staff(?=\s+(?:[\p{L}/]+\s+){0,4}(?:engineer|developer))|ведущ\p{L}*|главн\p{L}*|руководител\p{L}*)(?![\p{L}\p{N}])/iu;
 const SENIOR_TITLE = /(?<![\p{L}\p{N}])(senior|sr\.?|сеньор|синьор|старш\p{L}*)(?![\p{L}\p{N}])/iu;
 const MIDDLE_TITLE = /(?<![\p{L}\p{N}])(middle|mid|мидл\p{L}*|миддл\p{L}*)(?![\p{L}\p{N}])/iu;
 const JUNIOR_TITLE = /(?<![\p{L}\p{N}])(junior|джун|джуниор|младш\p{L}*)(?![\p{L}\p{N}])/iu;
@@ -154,7 +154,7 @@ function responseRoute(o) {
   return res('response_route', 'review', 'route-unknown', { complete: false });
 }
 
-const RU_ONLY = /удал[её]нн?(?:о|ая\s+работа)\s+(?:по|из|в)\s+(?:Росси|РФ)|на\s+территории\s+(?:РФ|России|Российской)|работ\p{L}*\s+в\s+РФ|только\s+(?:в|из|по)\s+(?:РФ|России)|резидент\p{L}*\s+(?:РФ|России)|только\s+для\s+граждан\s+(?:РФ|России)|только\s+граждан\p{L}*\s+(?:РФ|России)|(?<![\p{L}])РФ\s*\/\s*РБ|удал[её]нка\s*[·•|,]\s*Росси/giu;
+const RU_ONLY = /удал[её]нн?(?:о|ая\s+работа)\s+(?:по|из|в)\s+(?:Росси|РФ)|на\s+территории\s+(?:РФ|России|Российской)|(?:с\s+территории|из\s+любой\s+точки)\s+(?:РФ|России)(?!\s*(?:,|\/|и|или)\s*(?:СНГ|ЕАЭС|друг|стран|мир|Арм|Бел|Каз|РБ))|работ\p{L}*\s+в\s+РФ|только\s+(?:в|из|по)\s+(?:РФ|России)|резидент\p{L}*\s+(?:РФ|России)|только\s+для\s+граждан\s+(?:РФ|России)|только\s+граждан\p{L}*\s+(?:РФ|России)|(?<![\p{L}])РФ\s*\/\s*РБ|удал[её]нка\s*[·•|,]\s*Росси/giu;
 const NEGATED_BEFORE = /(?:не|not\s+only|не\s+только|кроме|except)\s*$/iu;
 
 const COUNTRY_ALIASES = {
@@ -323,7 +323,7 @@ function techBlockers(o, p, docs) {
     const amb = classes.find(x => x.c === 'ambiguous');
     if (amb) ambiguous.push({ term: t, reason: 'position-ambiguous', evidence: quote(amb.h.text, amb.h.index, amb.h.match.length), source_id: amb.h.doc.id });
   }
-  if (ambiguous.length) return res('tech_blockers', 'review', 'borderline-blocker:' + ambiguous.map(a => a.term).join(','), { evidence: ambiguous[0].evidence || null, source_id: ambiguous[0].source_id || null });
+  if (ambiguous.length) return res('tech_blockers', 'review', 'borderline-blocker:' + [...new Set(ambiguous.map(a => a.term))].join(','), { evidence: ambiguous[0].evidence || null, source_id: ambiguous[0].source_id || null });
   return res('tech_blockers', 'pass', 'no-required-tech-blocker');
 }
 
@@ -513,5 +513,7 @@ export function precheck(o, p, now) {
   if (o.snapshots.some(s => (p.role_exclusions || []).some(t => termRegex(t).test(s.title)))) return true;
   if (o.snapshots.some(s => s.company && (p.employer_exclusions || []).some(e => normCompany(e) === normCompany(s.company)))) return true;
   if (p.work_format?.length && o.snapshots.every(s => s.work_format !== 'unknown' && !p.work_format.includes(s.work_format))) return true;
+  const docs = docsOf(o, p);
+  if ([experience, workFormat].some(rule => rule(o, p, docs).result === 'block')) return true;
   return o.snapshots.every(s => s.salary && checkSalary(s.salary, p).result === 'block');
 }

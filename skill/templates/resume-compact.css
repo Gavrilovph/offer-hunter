@@ -1,0 +1,9 @@
+/* Added when the resume does not fit on one page. */
+@page { margin: 10mm 15mm; }
+body { max-width: 180mm; font-size: 9.7pt; line-height: 1.36; }
+h1 { font-size: 19pt; }
+h2 { margin: 8.5pt 0 4pt; font-size: 10.8pt; }
+.role { margin-bottom: 6pt; }
+.role-head h3 { font-size: 10pt; }
+li { margin-bottom: 1.5pt; }
+.skills p, .plain p { margin-bottom: 1.5pt; }

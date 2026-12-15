@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Offline pipeline over JSON files. No network, no external actions.
-// Data-dir commands: init | status | metrics <data_dir>; feedback <data_dir> add|undo|list
+// Data-dir commands: init | status | metrics <data_dir>; feedback <data_dir> add|undo|list|import
 // Run-dir commands:  plan | collect | normalize | dedup | evaluate | all | enrich | report | finish <run_dir>; enrich-apply <run_dir> <file>
 // Options: --now=ISO --report=path.md --days=N
 import { existsSync, readFileSync, readdirSync, lstatSync, realpathSync, rmSync } from 'node:fs';
@@ -18,7 +18,7 @@ import { createRun, recover, hasState, loadState, updateState, startPhase, check
 import { loadSources, saveSources, scanPlan, reconcileLedger, applyLedger, recordLinks, useCachedLinks, enrichmentQueue } from './sources.js';
 import { runMetrics, aggregateMetrics, journalEntry } from './metrics.js';
 import { setting } from './config.js';
-import { loadFeedback, addFeedback, activeFeedback, feedbackEffects } from './feedback.js';
+import { loadFeedback, addFeedback, activeFeedback, feedbackEffects, importApplications } from './feedback.js';
 import { assessmentHash, indexAssessments } from './assessment.js';
 import { rankResult } from './rank.js';
 import { closedMarker } from './text.js';
@@ -125,6 +125,7 @@ function originOf(e, now) {
   return { url: e.url ?? null, chain: e.chain || [], page_status: e.page_status || 'unchecked', closed: closedOf(e), evidence, verified_at: now.toISOString() };
 }
 
+// `unchecked` = the page was not opened in this run (limit reached or the site stopped answering).
 // Phase B results { "<url>": { page_status, closed, text, is_aggregator?, origin? } } -> the matching raw records.
 // origin = { url, chain, page_status, closed, evidence, text } of the primary source behind an aggregator card or repost.
 export function stepEnrichApply(dir, { now, input, profile }) {
@@ -136,10 +137,10 @@ export function stepEnrichApply(dir, { now, input, profile }) {
     const key = pageUrl(r) && urlKey(pageUrl(r));
     const e = key && byUrl.get(key);
     if (!e) continue;
-    if (!['ok', 'error', 'not_found'].includes(e.page_status)) throw new Error('missing or invalid page_status');
+    if (!['ok', 'error', 'not_found', 'unchecked'].includes(e.page_status)) throw new Error('missing or invalid page_status');
     r.page_status = e.page_status;
     r.enrichment_attempted = true;
-    r.verified_at = now.toISOString();
+    if (e.page_status !== 'unchecked') r.verified_at = now.toISOString();
     if (!e.origin && e.text?.trim() && e.page_status === 'ok' && !closedOf(e)) r.full_description = e.text.trim();
     if (e.response_route) r.response_route = e.response_route;
     if (e.contacts) r.contacts = e.contacts;
@@ -486,16 +487,17 @@ export function runPipeline(command, dir, { now: fixedNow, permissions, reportPa
 
 // ---------- data-dir commands ----------
 
-// feedback: action add (fields: type, opportunity_id, other_id, company, title, url, note) | undo (ref) | list.
+// feedback: action add (fields: type, opportunity_id, other_id, company, title, url, note) | undo (ref) | list | import (fields.applications).
 function feedbackCommand(dataDir, action, fields, now) {
   if (action === 'add') return { added: addFeedback(dataDir, fields, now) };
   if (action === 'undo') return { added: addFeedback(dataDir, { type: 'undo', ref: fields.ref }, now) };
+  if (action === 'import') return { imported: importApplications(dataDir, fields.applications, now) };
   if (action === 'list') {
     const records = loadFeedback(dataDir);
     const { proposals } = feedbackEffects(records);
     return { active: activeFeedback(records), undone: records.filter(r => r.type === 'undo').map(r => r.ref), proposals };
   }
-  throw new Error(`unknown feedback action "${action}" (expected add | undo | list)`);
+  throw new Error(`unknown feedback action "${action}" (expected add | undo | list | import)`);
 }
 
 export function runDataCommand(command, dataDir, { now = new Date(), permissions, days, timeZone, action, fields = {} } = {}) {
@@ -516,12 +518,13 @@ if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToP
   const [command, dir, ...rest] = process.argv.slice(2);
   const arg = name => rest.find(a => a.startsWith(`--${name}=`))?.slice(name.length + 3);
   if (!command || !dir) {
-    console.error('usage: node scripts/pipeline.js <init|status|metrics> <data_dir> | feedback <data_dir> <add|undo|list> [--type= --opportunity= --other= --company= --title= --url= --note= --id=] | <plan|collect|normalize|dedup|evaluate|all|enrich|report|finish> <run_dir> | enrich-apply <run_dir> <file> [--now=ISO] [--report=path.md] [--days=N] [--tz=IANA]');
+    console.error('usage: node scripts/pipeline.js <init|status|metrics> <data_dir> | feedback <data_dir> <add|undo|list|import (JSON on stdin)> [--type= --opportunity= --other= --company= --title= --url= --note= --id=] | <plan|collect|normalize|dedup|evaluate|all|enrich|report|finish> <run_dir> | enrich-apply <run_dir> <file> [--now=ISO] [--report=path.md] [--days=N] [--tz=IANA]');
     process.exit(1);
   }
   try {
     const now = arg('now') ? new Date(arg('now')) : undefined;
     const fields = Object.fromEntries(Object.entries(FEEDBACK_ARGS).map(([a, f]) => [f, arg(a)]).filter(([, v]) => v));
+    if (command === 'feedback' && rest[0] === 'import') fields.applications = JSON.parse(readFileSync(0, 'utf8'));
     const out = DATA_COMMANDS.has(command)
       ? runDataCommand(command, resolve(dir), { now, days: arg('days') && Number(arg('days')), timeZone: arg('tz'), action: rest[0], fields })
       : runPipeline(command, resolve(dir), { now, reportPath: arg('report') && resolve(arg('report')), input: command === 'enrich-apply' && rest[0] && resolve(rest[0]) });

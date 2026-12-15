@@ -73,11 +73,12 @@
       "id": "exclusions",
       "fields": [
         "role_exclusions",
+        "excluded_duties",
         "employer_exclusions",
         "user_blockers_global"
       ],
-      "ask": "Какие компании, сферы или роли исключить полностью? Например, казино или аутстафф.",
-      "note": "user_blockers_global blocks an exact word form anywhere in the text: list unambiguous industry words in the forms vacancies use. A word that also has an innocent meaning («crypto» as a payment method) goes to semantic_rules as a single word, and the assessment decides. Suggest excluding the current employer and internships."
+      "ask": "Какие компании, сферы, роли или обязанности исключить полностью? Например, казино, fullstack или обязательный бэкенд.",
+      "note": "role_exclusions hides a vacancy by a word in its title: list every spelling. excluded_duties describes unwanted work in free text and hides a vacancy whose description makes it a part of the job. user_blockers_global blocks an exact word form anywhere in the text: list unambiguous industry words in the forms vacancies use. A word that also has an innocent meaning («crypto» as a payment method) goes to semantic_rules as a single word, and the assessment decides. Suggest excluding the current employer and internships."
     },
     {
       "id": "sources",
