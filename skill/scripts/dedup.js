@@ -1,4 +1,4 @@
-import { sourceIdOf } from './normalize.js';
+import { linkedinJobId, sourceIdOf } from './normalize.js';
 
 // ---------- normalisation helpers ----------
 
@@ -46,17 +46,22 @@ export const trigramSim = (a, b) => a && b ? overlap(trigrams(a), trigrams(b)) :
 
 const HH_VACANCY_URL = /^(?:[a-z0-9-]+\.)*(?:hh\.(?:ru|kz|uz|ge|am)|rabota\.by|hh1\.az)\/vacancy\/(\d+)/;
 
+// The key of a vacancy page on a site whose links contain the vacancy ID. Takes a normalized URL.
+function pageKey(url) {
+  const hh = HH_VACANCY_URL.exec(url)?.[1], linkedin = !hh && linkedinJobId('https://' + url);
+  return hh ? `src:hh:${hh}` : linkedin ? `src:linkedin:${linkedin}` : null;
+}
+
 // Keys that prove "same vacancy". Shared attributes (company, title, date) never produce a key.
 export function identityKeys(v) {
   const keys = [`src:${v.source_id}:${v.source_vacancy_id}`];
   const nu = normUrl(v.url);
-  const hh = HH_VACANCY_URL.exec(nu);
-  if (hh) keys.push(`src:hh:${hh[1]}`);
+  const page = pageKey(nu);
+  if (page) keys.push(page);
   else if (nu && v.canonical_url_verified) keys.push(`url:${nu}`);
   if (v.origin?.url && v.origin.page_status === 'ok') {
     const original = normUrl(v.origin.url);
-    const match = HH_VACANCY_URL.exec(original);
-    keys.push(match ? 'src:hh:' + match[1] : 'url:' + original);
+    keys.push(pageKey(original) ?? 'url:' + original);
   }
   if (v.ats_requisition_id && normCompany(v.company)) keys.push(`ats:${normCompany(v.company)}:${String(v.ats_requisition_id).trim().toLowerCase()}`);
   return [...new Set(keys)];
@@ -167,8 +172,8 @@ export function normalizeHistoryEntry(h) {
   const entry = { source_id, source_vacancy_id: svid, url: h.url || null, company: h.company || null, title: h.title || null, state: h.state || 'seen', at: h.at || null };
   const keys = [...(h.identity_keys || [])];
   if (source_id && svid) keys.push(`src:${source_id}:${svid}`);
-  const hh = HH_VACANCY_URL.exec(normUrl(entry.url));
-  if (hh) keys.push(`src:hh:${hh[1]}`);
+  const page = pageKey(normUrl(entry.url));
+  if (page) keys.push(page);
   return { ...entry, keys };
 }
 
@@ -224,7 +229,7 @@ export function dedupVacancies(vacancies, history = [], links = { same: [], diff
   const keysOf = new Map(records.map(r => {
     const keys = new Set([r, ...(extraSnapshots.get(r.id) || [])].flatMap(identityKeys));
     const url = normUrl(r.url);
-    if (origins.has(url) && !HH_VACANCY_URL.test(url)) keys.add('url:' + url);
+    if (origins.has(url) && !pageKey(url)) keys.add('url:' + url);
     return [r.id, [...keys]];
   }));
   // Platform vacancy ids per group: two different ids of one platform are two vacancies.

@@ -34,6 +34,14 @@ const TG_POST = /^https:\/\/(?:www\.)?t\.me\/(?:s\/)?([A-Za-z0-9_]{3,})\/(\d+)\/
 const THREADS_POST = /^https:\/\/(?:www\.)?threads\.(?:com|net)\/@([^/]+)\/post\/([A-Za-z0-9_-]+)/;
 const HH_VACANCY = /\/vacancy\/(\d+)/;
 
+// LinkedIn shows one vacancy under many links: /jobs/view/<id>, /jobs/view/<title>-<id> and lists with ?currentJobId=<id>.
+export function linkedinJobId(link) {
+  const url = safeUrl(link) && new URL(link);
+  if (!url || !/(?:^|\.)linkedin\.com$/i.test(url.hostname)) return null;
+  const id = /^\/jobs\/view\/(?:[^/]*-)?(\d{6,})\/?$/.exec(url.pathname)?.[1] ?? (url.pathname.startsWith('/jobs/') ? url.searchParams.get('currentJobId') : null);
+  return /^\d{6,}$/.test(id ?? '') ? id : null;
+}
+
 export function parseTelegramLink(link) {
   const m = TG_POST.exec(link || '');
   return m ? { channel: m[1].toLowerCase(), message_id: m[2] } : null;
@@ -53,6 +61,7 @@ function deriveSourceVacancyId(raw, sourceId) {
     const m = HH_VACANCY.exec(raw.url || '');
     if (m) return m[1];
   }
+  if (sourceId === 'linkedin' && linkedinJobId(raw.url)) return linkedinJobId(raw.url);
   if (raw.id != null) {
     const id = String(raw.id).trim();
     const prefixed = /^([a-z0-9.-]{1,16})_(.+)$/i.exec(id);

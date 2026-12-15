@@ -33,7 +33,7 @@ It takes several minutes because of the pauses between requests: run it in the b
 - It continues an interrupted search by itself. `next_phase` says where the run stands: go on from that step.
 - `vacancies were already collected today`: ask the user, then repeat with `--new`.
 - A source that is `unavailable` or `partial` is a result, not a reason to retry. Never repeat the command to get around a refusal, and never open that site another way. Tell the user which source failed and why.
-- LinkedIn and unlisted sites are not collected. Offer to paste the vacancy instead.
+- LinkedIn is a separate search in the browser: `modes/linkedin.md`. Unlisted sites are not collected: offer to paste the vacancy instead.
 
 ## 2. Assess
 

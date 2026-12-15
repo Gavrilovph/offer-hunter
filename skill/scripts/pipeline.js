@@ -145,6 +145,8 @@ export function stepEnrichApply(dir, { now, input, profile }) {
     if (!e.origin && e.text?.trim() && e.page_status === 'ok' && !closedOf(e)) r.full_description = e.text.trim();
     if (e.response_route) r.response_route = e.response_route;
     if (e.contacts) r.contacts = e.contacts;
+    // What the card did not state, the page may.
+    for (const field of ['published_at', 'work_format']) if (e[field] && !r[field]) r[field] = e[field];
     if (closedOf(e)) r.closed = true;
     if (e.is_aggregator) r.is_aggregator = true;
     if (e.origin) {

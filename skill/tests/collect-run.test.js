@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { paste, search } from '../collectors/run.js';
+import { linkedinCards, linkedinLinks, linkedinPages, paste, search } from '../collectors/run.js';
 import { RULES } from '../collectors/http.js';
 import { nextBatch, saveAssessments } from '../scripts/assess.js';
 import { runPipeline } from '../scripts/pipeline.js';
@@ -142,4 +142,52 @@ test('pasted vacancies go through the same checks without any request', () => {
   assert.deepEqual([out.opportunities, out.to_assess, out.next_phase], [2, 2, 'assess']);
   assert.ok(out.sources.every(s => s.status !== 'checked'), 'a pasted vacancy does not count as a search');
   assert.deepEqual(nextBatch(out.run_dir).vacancies.map(v => v.snapshots[0].snapshot_id).sort(), ['hh_77', 'jobs-example_vue-1']);
+});
+
+test('a LinkedIn vacancy is one vacancy under every link to it', () => {
+  const item = (url, text = 'We need a Vue developer. Remote.') => ({ url, title: 'Vue developer', company: 'Acme', text });
+  const links = ['https://www.linkedin.com/jobs/view/4100000001/?trackingId=x', 'https://www.linkedin.com/jobs/search/?currentJobId=4100000001&keywords=vue', 'https://am.linkedin.com/jobs/view/vue-developer-at-acme-4100000001?refId=1'];
+  const same = paste(workspace(), links.map(url => item(url)), { now: NOW });
+  assert.equal(same.opportunities, 1);
+  const [vacancy] = nextBatch(same.run_dir).vacancies;
+  assert.deepEqual([vacancy.opportunity_id, vacancy.snapshots[0].url], ['src:linkedin:4100000001', 'https://www.linkedin.com/jobs/view/4100000001/']);
+  const lists = ['4100000001', '4100000002'].map(id => item(`https://www.linkedin.com/jobs/search/?currentJobId=${id}`, 'Text of ' + id));
+  assert.equal(paste(workspace(), lists, { now: NOW }).opportunities, 2, 'two vacancies opened in one list are not merged');
+  assert.throws(() => paste(workspace(), [item('https://www.linkedin.com/jobs/search/?keywords=vue')], { now: NOW }), /open the vacancy itself/);
+});
+
+const LINKEDIN_CARDS = [{ region: 'EMEA', cards: [
+  { id: '4400000001', lines: ['Frontend Developer', 'Acme', 'Germany (Remote)', '2 days ago', 'Easy Apply'] },
+  { id: '4400000002', lines: ['Senior Frontend Engineer', 'Acme', 'EMEA (Remote)', '1 day ago'] },
+  { id: '4400000003', lines: ['Vue.js Developer', 'Beta', 'Lisbon, Portugal (Hybrid)', 'Viewed'] },
+  { id: '4400000004', lines: ['Data Engineer', 'Beta', 'EMEA (Remote)', '1 day ago'] },
+  { id: '4400000005', lines: ['Web Developer', 'Gamma', 'Lagos', '3 days ago'] },
+  { id: '4400000006', lines: ['Frontend Developer', 'Delta', 'Spain (Remote)', 'Applied 3 days ago'] },
+] }, { region: 'EMEA', cards: [{ id: '4400000001', lines: ['Frontend Developer', 'Acme', 'Germany (Remote)', 'Viewed'] }] }];
+
+test('LinkedIn cards are filtered before any vacancy is opened, the read ones go on to assessment', () => {
+  const dir = workspace();
+  const out = linkedinCards(dir, LINKEDIN_CARDS, { now: NOW });
+  assert.equal(out.cards, 6, 'a vacancy from two pages is counted once');
+  assert.deepEqual(out.skipped, { 'офис или гибрид в другом городе': 1, 'не подошли по заголовку': 1, 'уже откликались на LinkedIn': 1 });
+  assert.deepEqual(out.applied.map(v => v.url), ['https://www.linkedin.com/jobs/view/4400000006/']);
+  assert.deepEqual(out.open.map(v => v.id).sort(), ['4400000001', '4400000005'], 'a senior title is rejected by the profile rules');
+
+  assert.throws(() => linkedinPages(dir, [{ id: '4400000002', top: 'Acme', text: 'Vue' }], { now: NOW }), /not asked for/);
+  const read = linkedinPages(dir, [{ id: '4400000001', top: 'Acme\n\nFrontend Developer\n\nGermany · 2 days ago\n\nRemote\nEasy Apply\nSave', text: 'We build interfaces with Vue 3.' }], { now: NOW });
+  assert.deepEqual([read.next_phase, read.to_assess, byId(read).linkedin.status], ['assess', 2, 'partial']);
+  assert.match(byId(read).linkedin.reason, /без полного текста: 1/);
+  const texts = Object.fromEntries(nextBatch(read.run_dir).vacancies.map(v => [v.opportunity_id, v.snapshots[0].text]));
+  assert.equal(texts['src:linkedin:4400000001'], 'Acme · Frontend Developer · Germany · 2 days ago · Remote\n\nWe build interfaces with Vue 3.');
+  assert.equal(texts['src:linkedin:4400000005'], null, 'an unopened vacancy has no text');
+  assert.throws(() => linkedinPages(dir, [], { now: NOW }), /no LinkedIn run is waiting/);
+});
+
+test('LinkedIn is searched once a day unless the user asks again', () => {
+  const dir = workspace();
+  assert.ok(linkedinLinks(dir, { now: NOW }).length);
+  writeFileSync(join(dir, 'sources.json'), JSON.stringify({ schema_version: 1, links: {}, sources: { linkedin: { last_attempt_at: NOW.toISOString(), last_successful_scan_at: null, last_full_rescan_at: null, last_status: 'partial', fingerprint: null, queries: {} } } }));
+  assert.throws(() => linkedinLinks(dir, { now: NOW }), /already searched today/);
+  assert.ok(linkedinLinks(dir, { now: NOW, fresh: true }).length);
+  assert.ok(linkedinLinks(dir, { now: new Date('2026-12-16T12:00:00Z') }).length);
 });

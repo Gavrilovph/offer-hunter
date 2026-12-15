@@ -226,3 +226,11 @@ test('repeated post comparisons keep the seven-day boundary and do not carry fea
   cards[1].description = 'An entirely different vacancy in a sports club.';
   assert.equal(run(cards).stats.possible_duplicate_pairs, 0);
 });
+
+test('a Telegram post that links to a LinkedIn vacancy is the same vacancy', () => {
+  const page = v({ platform: 'linkedin', url: 'https://www.linkedin.com/jobs/view/4481641172/' });
+  const post = v({ platform: 'telegram', tg_message_link: 'https://t.me/jobs/9', url: 'https://www.linkedin.com/jobs/view/frontend-engineer-at-acme-4481641172?trk=x' });
+  const { opportunities } = run([page, post]);
+  assert.equal(opportunities.length, 1);
+  assert.ok(opportunities[0].identity_keys.includes('src:linkedin:4481641172'));
+});

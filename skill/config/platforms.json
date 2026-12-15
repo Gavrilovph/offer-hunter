@@ -66,8 +66,8 @@
       "source_id": "linkedin", "name": "LinkedIn", "url": "https://www.linkedin.com/jobs", "kind": "platform",
       "domains": ["linkedin.com"], "regions": [],
       "public_search": null, "login": "required", "access": ["browser"],
-      "pagination": "scroll / «Next»", "date_sort": null, "dates_on_list": null, "rate_limit": null,
-      "notes": "read only from tabs the user has opened; otherwise not_checked", "last_verified": null
+      "pagination": "&start=25", "date_sort": "&sortBy=DD", "dates_on_list": null, "rate_limit": null,
+      "notes": "separate search in the built-in browser under the user's account, read only: modes/linkedin.md", "last_verified": "2026-12-15"
     },
     {
       "source_id": "threads", "name": "Threads", "url": "https://www.threads.com", "kind": "threads",

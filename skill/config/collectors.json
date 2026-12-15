@@ -6,6 +6,7 @@
   "search_pages_per_query": 5,
   "details_per_source": 30,
   "requests_per_source": 60,
+  "linkedin": { "pages_per_search": 3, "details": 12 },
   "failures_before_stop": 3,
   "slow_days_after_stop": 7,
   "slow_factor": 2
