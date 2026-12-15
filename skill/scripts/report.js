@@ -142,14 +142,8 @@ export function buildReportModel({ filtered, ledger, applyResults = [], profile,
   const blocked = filtered.results.filter(r => r.evaluation.decision === 'block');
   const hiddenReason = r => r.evaluation.criteria.find(c => c.result === 'block' && HIDDEN_BLOCK_REASONS.includes(c.reason_code))?.reason_code
     || (HIDDEN_BLOCK_REASONS.includes(r.evaluation.blocked_reason) ? r.evaluation.blocked_reason : null);
-  const READINESS = { ready: 0, needs_info: 1, needs_review: 2 };
-  const order = (a, b) => (a.evaluation.decision === b.evaluation.decision ? 0 : a.evaluation.decision === 'pass' ? -1 : 1)
-    || (READINESS[a.ranking?.readiness] ?? 3) - (READINESS[b.ranking?.readiness] ?? 3)
-    || (b.ranking?.fit_score ?? -1) - (a.ranking?.fit_score ?? -1)
-    || Number(a.seen_before) - Number(b.seen_before);
-
-  const manual = visible.filter(r => !newSources.has(r.source_id)).sort(order);
-  const newPlatformResults = visible.filter(r => newSources.has(r.source_id)).sort(order);
+  const manual = visible.filter(r => !newSources.has(r.source_id)).sort(byFit);
+  const newPlatformResults = visible.filter(r => newSources.has(r.source_id)).sort(byFit);
   const letters = [...manual, ...newPlatformResults].filter(r => drafts.has(r.opportunity_id))
     .map((r, i) => ({ n: i + 1, r, text: drafts.get(r.opportunity_id) }));
 
@@ -241,6 +235,13 @@ export function checkReport(md, m) {
 export class ReportError extends Error {
   constructor(problems) { super(`report self-check failed: ${problems.join('; ')}`); this.name = 'ReportError'; this.problems = problems; }
 }
+
+// The order of visible vacancies: suitable ones first, then the most complete and the best fitting.
+const READINESS = { ready: 0, needs_info: 1, needs_review: 2 };
+export const byFit = (a, b) => (a.evaluation.decision === b.evaluation.decision ? 0 : a.evaluation.decision === 'pass' ? -1 : 1)
+  || (READINESS[a.ranking?.readiness] ?? 3) - (READINESS[b.ranking?.readiness] ?? 3)
+  || (b.ranking?.fit_score ?? -1) - (a.ranking?.fit_score ?? -1)
+  || Number(a.seen_before) - Number(b.seen_before);
 
 export function generateReport(inputs) {
   const model = buildReportModel(inputs);

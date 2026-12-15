@@ -5,6 +5,7 @@ import { basename, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { assertRegistry, confirmedSkillNames, confirmItems, emptyRegistry, experienceYears, importDraft, openQuestions, rejectItems, statusOf, updateItem, usable, CONFIRMABLE } from './facts.js';
 import { normalizeProfile } from './profile.js';
+import { appendRule, same } from './rules-log.js';
 import { hasState } from './state.js';
 import { readJson, sha256, writeJson } from './storage.js';
 import { assertValid, loadSchema } from './validate.js';
@@ -20,14 +21,23 @@ export const loadSearch = dataDir => normalizeProfile(load(dataDir, 'search', {}
 export const loadFacts = dataDir => assertRegistry(load(dataDir, 'facts', emptyRegistry()));
 const saveFacts = (dataDir, registry) => writeJson(fileOf(dataDir, 'facts'), registry);
 
-export function setSearch(dataDir, patch) {
+// The settings with the patch on top. `undefined` removes a setting.
+function patched(dataDir, patch) {
   const known = loadSchema('profile').properties;
   const wrong = Object.keys(patch).filter(k => !Object.hasOwn(known, k) || DERIVED.includes(k));
   if (wrong.length) throw new Error(`not a search setting: ${wrong.join(', ')}`);
-  const { profile, warnings } = normalizeProfile({ ...loadSearch(dataDir), ...patch });
-  writeJson(fileOf(dataDir, 'search'), profile);
-  return { saved: Object.keys(patch), warnings };
+  return normalizeProfile(Object.fromEntries(Object.entries({ ...loadSearch(dataDir), ...patch }).filter(([, v]) => v !== undefined)));
 }
+
+// The only way to change the search settings. The old value goes to rules.jsonl first, so every change can be undone.
+export function changeSearch(dataDir, patch, { by = 'direct', ref } = {}, now = new Date()) {
+  const before = loadSearch(dataDir), { profile, warnings } = patched(dataDir, patch);
+  const changes = Object.keys(patch).filter(k => !same(before[k], profile[k])).map(k => ({ setting: k, from: before[k], to: profile[k] }));
+  const rule = changes.length ? appendRule(dataDir, { type: 'change', by, ...(ref ? { ref } : {}), changes }, now).id : null;
+  writeJson(fileOf(dataDir, 'search'), profile);
+  return { saved: Object.keys(patch), rule, warnings };
+}
+export const setSearch = (dataDir, patch) => changeSearch(dataDir, patch);
 
 export function setContacts(dataDir, patch) {
   writeJson(fileOf(dataDir, 'contacts'), assertValid('contacts', { schema_version: 1, ...load(dataDir, 'contacts', {}), ...patch }));
@@ -83,13 +93,19 @@ export function profileStatus(dataDir) {
   };
 }
 
-// The only profile a run sees: settings plus confirmed skills and experience. No contacts and no resume text.
+// Settings plus confirmed skills and experience. No contacts and no resume text.
+function withFacts(dataDir, patch, now) {
+  const registry = loadFacts(dataDir);
+  return normalizeProfile({ ...patched(dataDir, patch).profile, skills: confirmedSkillNames(registry), experience_years: experienceYears(registry, now) });
+}
+export const searchProfile = (dataDir, now, patch = {}) => withFacts(dataDir, patch, now).profile;
+
+// The only profile a run sees: it is copied into the run and does not change until the run is finished.
 export function writeSnapshot(dataDir, runDir, now) {
   const { ready, missing } = profileStatus(dataDir);
   if (!ready) throw new Error(`profile is not ready: ${missing.join('; ')}`);
   if (!hasState(runDir)) throw new Error(`${runDir} is not a run directory`);
-  const registry = loadFacts(dataDir);
-  const { profile, warnings } = normalizeProfile({ ...loadSearch(dataDir), skills: confirmedSkillNames(registry), experience_years: experienceYears(registry, now) });
+  const { profile, warnings } = withFacts(dataDir, {}, now);
   writeJson(join(runDir, 'profile.snapshot.json'), profile);
   return { skills: profile.skills.length, experience_years: profile.experience_years, warnings };
 }

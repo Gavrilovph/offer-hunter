@@ -65,4 +65,4 @@ JSON
 
 When `ready` is true, summarize in a few lines what will be searched, what will be hidden and which gaps in experience may matter. Ask the user to correct it. Unconfirmed facts may remain: name them.
 
-Later changes use the same commands. A new resume is imported as a new source.
+Later changes of facts use the same commands. Search settings are then changed as `modes/rules.md` says, so that the user sees the effect first. A new resume is imported as a new source.

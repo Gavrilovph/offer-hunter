@@ -1,0 +1,25 @@
+{
+  "$id": "rule-event",
+  "description": "One line of job-search-data/rules.jsonl: a proposal, a refusal or an actual change of a search setting. Append-only. A missing `from` or `to` means that the setting was not set.",
+  "type": "object",
+  "required": ["schema_version", "id", "at", "type"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": { "const": 1 },
+    "id": { "type": "string", "pattern": "^rule-[1-9]\\d*$" },
+    "at": { "type": "string", "format": "date-time" },
+    "type": { "enum": ["proposal", "declined", "change"] },
+    "by": { "enum": ["direct", "proposal", "undo"], "description": "change: set on request, an accepted proposal or an undo" },
+    "ref": { "type": "string", "pattern": "^rule-[1-9]\\d*$", "description": "The proposal that was declined or accepted, or the change that was undone" },
+    "changes": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "type": "object", "required": ["setting"], "additionalProperties": false,
+        "properties": { "setting": { "type": "string", "minLength": 1 }, "from": {}, "to": {} }
+      }
+    },
+    "basis": { "enum": ["user", "feedback", "replies"] },
+    "why": { "type": "string", "minLength": 1 },
+    "refs": { "type": "array", "items": { "type": "string", "pattern": "^(?:fb|app)-[1-9]\\d*$" } }
+  }
+}

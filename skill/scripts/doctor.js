@@ -37,7 +37,7 @@ function checkDataDir(dir) {
 }
 
 function checkHistory(dir) {
-  const problems = [STORE.vacancies, STORE.applications, STORE.feedback].flatMap(file =>
+  const problems = [STORE.vacancies, STORE.applications, STORE.feedback, STORE.rules].flatMap(file =>
     readJsonl(join(dir, file), () => {}).errors.map(e => `${file}: line ${e.line}`));
   if (problems.length) return fail(problems.join('; '));
   return ok(`${loadApplications(dir).filter(a => a.applied).length} applications`);
