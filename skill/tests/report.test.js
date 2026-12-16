@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runPipeline, FILES } from '../scripts/pipeline.js';
-import { generateReport, buildReportModel, renderReport, checkReport, SECTIONS, labelOf, ReportError } from '../scripts/report.js';
+import { byFit, generateReport, buildReportModel, renderReport, checkReport, SECTIONS, labelOf, ReportError } from '../scripts/report.js';
 import { normalizeProfile } from '../scripts/profile.js';
 
 const FIXTURE = fileURLToPath(new URL('./fixtures/run/', import.meta.url));
@@ -40,6 +40,15 @@ test('manual list order: pass before review, then ready before needs_info, then 
   const ids = buildReportModel(inputs).manual.map(r => r.opportunity_id);
   assert.deepEqual(ids.slice(0, 2), [passes[1].opportunity_id, passes[0].opportunity_id]);
   assert.equal(inputs.filtered.results.find(r => r.opportunity_id === ids[2]).evaluation.decision, 'needs_review');
+});
+
+test('a vacancy that was not opened stands below the ones that were read', () => {
+  const { inputs } = evaluated();
+  const visible = inputs.filtered.results.filter(r => r.evaluation.decision !== 'block');
+  for (const r of visible) { r.evaluation.decision = 'needs_review'; r.ranking = { ...r.ranking, readiness: 'needs_review', fit_score: 50 }; }
+  visible[0].ranking.fit_score = 100;
+  visible[0].evaluation.review_reasons = ['description-missing'];
+  assert.equal([...visible].sort(byFit).at(-1), visible[0]);
 });
 
 test('every opportunity is accounted for exactly once', () => {

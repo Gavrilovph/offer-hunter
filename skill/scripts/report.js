@@ -237,9 +237,12 @@ export class ReportError extends Error {
 }
 
 // The order of visible vacancies: suitable ones first, then the most complete and the best fitting.
+// The score of a vacancy that was not opened rests on a title and a place, so it never stands above the ones that were read.
+const unread = r => Number(r.evaluation.review_reasons.includes('description-missing'));
 const READINESS = { ready: 0, needs_info: 1, needs_review: 2 };
 export const byFit = (a, b) => (a.evaluation.decision === b.evaluation.decision ? 0 : a.evaluation.decision === 'pass' ? -1 : 1)
   || (READINESS[a.ranking?.readiness] ?? 3) - (READINESS[b.ranking?.readiness] ?? 3)
+  || unread(a) - unread(b)
   || (b.ranking?.fit_score ?? -1) - (a.ranking?.fit_score ?? -1)
   || Number(a.seen_before) - Number(b.seen_before);
 

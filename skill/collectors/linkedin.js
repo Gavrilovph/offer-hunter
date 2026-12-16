@@ -7,22 +7,34 @@ const SITE = 'https://www.linkedin.com/jobs';
 export const PAGE_SIZE = 25;
 // Parameters of LinkedIn's own search page: the regions as the page names them and the «Remote» filter.
 // The site replaces a region it does not accept with the last one the user looked at, so every page reports its region back.
-const GEO = { EMEA: { id: '91000007', name: 'EMEA' }, AM: { id: '103030111', name: 'Armenia' } };
+// These are the regions of a profile without `linkedin_regions`.
+const GEO = { EMEA: { id: '91000007', name: 'EMEA', remote: true }, AM: { id: '103030111', name: 'Armenia', remote: false } };
+const regionsOf = p => p.linkedin_regions?.length ? p.linkedin_regions
+  : [GEO.EMEA, ...(p.office_locations?.length ? p.work_permit_countries || [] : []).map(c => GEO[c]).filter(Boolean)];
 const REMOTE = 'f_SA_id_225001:272001';
-// The search reads descriptions, so it finds other front-end titles too.
-const TITLES = ['javascript', 'typescript', 'web developer', 'web engineer', 'ui developer', 'ui engineer'].map(key => ({ key }));
+// The search reads descriptions, so it finds neighbouring titles too. They count only for the profession they belong to.
+const FRONTEND = /front[- ]?end|фронт[- ]?[еэ]нд/i;
+const FRONTEND_TITLES = ['javascript', 'typescript', 'web developer', 'web engineer', 'ui developer', 'ui engineer'].map(key => ({ key }));
+const relatedTitles = queries => (queries.some(q => FRONTEND.test(q.key)) ? FRONTEND_TITLES : []);
 
 export const jobUrl = id => `${SITE}/view/${id}/`;
 
 const searchUrl = (params, page) => `${SITE}/search-results/?${new URLSearchParams({ ...params, sortBy: 'DD', ...(page ? { start: String(page * PAGE_SIZE) } : {}) })}`;
 
-// Remote jobs by the role and by the main stack, then every front-end job in the countries where the user can work on site.
+// LinkedIn vacancies are mostly in English, so a Russian title would find almost nothing.
+const firstEnglish = terms => terms.find(t => t && /[a-z]/i.test(t) && !/[а-яё]/i.test(t));
+
+// In a remote region: remote jobs by the role and by the main stack. In the others: every job of the profession.
 // The stack alone brings mostly senior and full-stack jobs, the role brings the ordinary ones.
 export function searchLinks(profile, { pages }) {
   const period = { f_TPR: `r${(profile.max_vacancy_age_days ?? 7) * 86400}` };
-  const remote = ['Frontend Developer', profile.core_stack?.[0]].filter(Boolean).map(keywords => ({ keywords, geo: GEO.EMEA, filter: { f_SAL: REMOTE } }));
-  const local = (profile.office_locations?.length ? profile.work_permit_countries || [] : []).filter(c => GEO[c]).map(c => ({ keywords: 'Frontend', geo: GEO[c], filter: {} }));
-  return [...remote, ...local].map(({ keywords, geo, filter }) => ({
+  const keyword = firstEnglish(profile.keywords || []);
+  const role = firstEnglish([profile.job_title, ...(profile.role_aliases || [])]) ?? keyword;
+  if (!role) throw new Error('LinkedIn needs a job title in English: ask the user for it and add it to role_aliases');
+  const remote = [...new Set([role, profile.core_stack?.[0]].filter(Boolean))];
+  return regionsOf(profile).flatMap(geo => geo.remote
+    ? remote.map(keywords => ({ keywords, geo, filter: { f_SAL: REMOTE } }))
+    : [{ keywords: keyword ?? role, geo, filter: {} }]).map(({ keywords, geo, filter }) => ({
     keywords, region: geo.name, pages: Array.from({ length: pages }, (_, i) => searchUrl({ keywords, geoId: geo.id, ...period, ...filter }, i)),
   }));
 }
@@ -71,8 +83,9 @@ export function parseCards(pages, profile, now) {
 // Why a card does not reach the filters, or null. An office job elsewhere would only waste an opened page.
 export function skipReason(card, queries, profile) {
   if (card.applied) return 'уже откликались на LinkedIn';
-  if (!titleMatcher([...queries, ...TITLES])(card.title)) return 'не подошли по заголовку';
-  if (['hybrid', 'office'].includes(card.work_format) && !mentionsAny(card.location, profile.office_locations)) return 'офис или гибрид в другом городе';
+  if (!titleMatcher([...queries, ...relatedTitles(queries)])(card.title)) return 'не подошли по заголовку';
+  const cities = profile.office_locations || [], anyCity = !cities.length && profile.work_format?.includes(card.work_format);
+  if (['hybrid', 'office'].includes(card.work_format) && !anyCity && !mentionsAny(card.location, cities)) return 'офис или гибрид в другом городе';
   return null;
 }
 

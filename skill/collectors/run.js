@@ -58,11 +58,11 @@ function prepare(dataDir, dir, now) {
 
 // ---------- search pages ----------
 
-function rowOf(task, { vacancies, queries, pages, skipped }) {
+function rowOf(task, { vacancies, queries, pages, skipped, notes = [] }) {
   const checked = queries.filter(q => q.status === 'checked').length;
   return ledgerRow(task.source_id, {
     status: checked === queries.length ? 'checked' : vacancies.length || checked || queries.some(q => q.status === 'partial') ? 'partial' : 'unavailable',
-    reason: joinReasons([...queries.map(q => q.reason), skipped && `не подошли по заголовку: ${skipped}`]),
+    reason: joinReasons([...queries.map(q => q.reason), ...notes, skipped && `не подошли по заголовку: ${skipped}`]),
     found: vacancies.length, pages, queries,
   });
 }

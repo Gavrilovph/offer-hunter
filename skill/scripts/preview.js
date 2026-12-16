@@ -17,7 +17,7 @@ const PREVIEW_DAYS = 30, MAX_LISTED = 10;
 // These are weighed by Claude while it reads a vacancy, so a saved assessment shows only a part of the effect.
 const READ_WITH = ['job_title', 'role_aliases', 'core_stack', 'user_blockers_tech', 'semantic_rules', 'excluded_duties'];
 // These decide what is collected, and saved vacancies cannot show that.
-const COLLECT_WITH = ['keywords', 'platforms', 'platform_exclusions', 'telegram_channels', 'threads_accounts', 'threads_queries', 'first_run_days', 'threads_first_run_days', 'daily_overlap_days', 'threads_overlap_days', 'telegram_overlap_posts', 'full_rescan_interval_days', 'link_check_ttl_hours', 'batch_size', 'discovery_enabled', 'timezone'];
+const COLLECT_WITH = ['keywords', 'platforms', 'platform_exclusions', 'telegram_channels', 'linkedin_regions', 'threads_accounts', 'threads_queries', 'first_run_days', 'threads_first_run_days', 'daily_overlap_days', 'threads_overlap_days', 'telegram_overlap_posts', 'full_rescan_interval_days', 'link_check_ttl_hours', 'batch_size', 'discovery_enabled', 'timezone'];
 export const effectOf = settings => (settings.some(s => READ_WITH.includes(s)) ? 'partly' : settings.every(s => COLLECT_WITH.includes(s)) ? 'next_search' : 'exact');
 
 // The newest saved version of every vacancy with the newest assessment of it.

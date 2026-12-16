@@ -229,23 +229,31 @@ const detectFormat = text => {
   return remote && office ? 'mixed' : 'unknown';
 };
 
+// What a vacancy with an unclear format can turn out to be. Hybrid work includes an office, so the word «офис» does not contradict it.
+const possibleFormats = (fields, text) => [...new Set([...fields, ...(text === 'mixed' ? ['remote', 'hybrid'] : text === 'unknown' || (text === 'office' && fields.has('hybrid')) ? [] : [text])])];
+
 function workFormat(o, p, docs) {
   const allowed = p.work_format || [];
   if (!allowed.length) return res('work_format', 'skip', 'work-format-not-configured');
   let f = o.work_format, basis = 'field';
   const text = detectFormat(docs.map(d => `${d.title}\n${d.description || ''}`).join('\n'));
-  const fields = new Set((o.snapshots || [o]).map(s => s.work_format).filter(f => f && f !== 'unknown'));
-  if (fields.size > 1 || text === 'mixed' || (text !== 'unknown' && fields.size && !fields.has(text))) return res('work_format', 'review', 'format-ambiguous');
+  const snapshots = o.snapshots?.length ? o.snapshots : [o];
+  const fields = new Set(snapshots.map(s => s.work_format).filter(f => f && f !== 'unknown'));
+  const cities = p.office_locations || [];
+  const places = snapshots.map(s => s.location).filter(Boolean);
+  const named = !cities.length || [...places, ...docs.flatMap(d => [d.title, d.description])].some(s => s && cities.some(c => termRegex(c).test(s)));
+  if (fields.size > 1 || text === 'mixed' || (text !== 'unknown' && fields.size && !fields.has(text))) {
+    // The doubt does not matter when the user accepts every possible answer.
+    const possible = possibleFormats(fields, text);
+    return fields.size && possible.every(x => allowed.includes(x) && (x === 'remote' || named))
+      ? res('work_format', 'pass', 'work-format-match', { evidence: `${possible.join(' / ')} (field and text)` })
+      : res('work_format', 'review', 'format-ambiguous');
+  }
   if (f === 'unknown') { f = fields.values().next().value || text; basis = fields.size ? 'field' : 'text'; }
   if (f === 'unknown') return res('work_format', 'review', 'format-not-stated', { complete: false });
-  const cities = p.office_locations || [];
-  if (allowed.includes(f) && f !== 'remote' && cities.length) {
-    const places = (o.snapshots?.length ? o.snapshots : [o]).map(s => s.location).filter(Boolean);
-    const named = [...places, ...docs.flatMap(d => [d.title, d.description])].some(s => s && cities.some(c => termRegex(c).test(s)));
-    if (!named) return places.length
-      ? res('work_format', 'block', 'office-elsewhere:' + places[0], { evidence: `${f}, ${places.join(' / ')}`, source_id: o.id })
-      : res('work_format', 'review', 'office-location-unknown', { complete: false });
-  }
+  if (allowed.includes(f) && f !== 'remote' && !named) return places.length
+    ? res('work_format', 'block', 'office-elsewhere:' + places[0], { evidence: `${f}, ${places.join(' / ')}`, source_id: o.id })
+    : res('work_format', 'review', 'office-location-unknown', { complete: false });
   return allowed.includes(f)
     ? res('work_format', 'pass', 'work-format-match', { evidence: `${f} (${basis})` })
     : res('work_format', 'block', 'work-format-mismatch:' + f, { evidence: `${f} (${basis})`, source_id: o.id });

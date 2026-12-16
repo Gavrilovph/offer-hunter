@@ -18,6 +18,7 @@ test('planned sources: Threads + user platforms + Telegram, exclusions respected
 
 test('scan window: first run uses first_run_days (threads: threads_first_run_days)', () => {
   assert.deepEqual(scanWindow(undefined, P, NOW, 'hh'), { mode: 'first', since: day(30), reason: 'no successful scan yet' });
+  assert.equal(scanWindow(undefined, { ...P, max_vacancy_age_days: 7 }, NOW, 'hh').since, day(7), 'nothing older than the user wants to see is collected');
 });
 
 test('scan window: incremental = last successful scan minus overlap', () => {

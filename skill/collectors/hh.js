@@ -5,7 +5,8 @@ import { PageError } from './http.js';
 
 const SEARCH = 'https://hh.ru/search/vacancy';
 const DAY = 864e5, MAX_PERIOD_DAYS = 30;
-// Region ids from https://api.hh.ru/areas. An office city without an id here is reported, not skipped.
+const AREA_SEARCH = 'https://api.hh.ru/suggests/areas';
+// The site has only the whole country for these cities. Every other city is looked up by its name.
 const AREAS = { ереван: 13, yerevan: 13, армения: 13, armenia: 13 };
 const EXPERIENCE_YEARS = { noExperience: 0, between1And3: 1, between3And6: 3, moreThan6: 6 };
 const PERIOD = { MONTH: 'month', HOUR: 'hour', SHIFT: 'day', FLY_IN_FLY_OUT: null, SERVICE: 'project' };
@@ -39,15 +40,49 @@ export function parseSearch(html) {
   return { records: result.vacancies.map(toRecord), more: !!result.paging?.next && !result.paging.next.disabled };
 }
 
+const plain = s => s.trim().toLowerCase().replace(/ё/g, 'е');
+const parseAreas = body => JSON.parse(body).items?.map(({ id, text }) => ({ id: Number(id), name: text })) ?? null;
+
+// «Киров» can be «Киров (Кировская область)» or another town of that name, so every match is returned.
+async function findAreas(city, client) {
+  const name = plain(city);
+  if (AREAS[name]) return [{ id: AREAS[name], name: city }];
+  const query = new URLSearchParams({ text: city.trim(), ...(/[а-яё]/i.test(city) ? {} : { locale: 'EN' }) });
+  const found = await client.get(`${AREA_SEARCH}?${query}`, parseAreas) || [];
+  const exact = found.filter(a => plain(a.name) === name);
+  return exact.length ? exact : found.filter(a => plain(a.name).startsWith(name + ' ('));
+}
+
+// The settings hold every spelling of a city, so a spelling the site does not know matters only when no other one is known.
+async function areasOf(cities, client) {
+  const areas = new Set(), unclear = [], notes = [];
+  for (const city of cities) {
+    const found = await findAreas(city, client);
+    if (found.length === 1) areas.add(found[0].id);
+    else unclear.push({ city, found });
+  }
+  for (const { city, found } of unclear) {
+    if (found.some(a => areas.has(a.id))) continue;
+    notes.push(found.length ? `на hh.ru несколько мест с названием «${city}»: ${found.map(a => a.name).join(', ')}` : `на hh.ru нет города «${city}»`);
+  }
+  return { areas: [...areas], notes };
+}
+
 // Remote vacancies anywhere, office and hybrid ones only in the cities the user named.
-function scopes({ work_format = [], office_locations = [] }) {
+async function scopesOf({ work_format = [], office_locations = [] }, client) {
   const office = work_format.filter(f => OFFICE_FORMATS[f]);
-  if (!work_format.length || (office.length && !office_locations.length)) return [{ formats: work_format.map(f => OFFICE_FORMATS[f] || 'REMOTE') }];
-  const cities = new Map(office.length ? office_locations.map(c => [AREAS[c.toLowerCase()] ?? c, c]) : []);
-  return [
-    ...(work_format.includes('remote') ? [{ formats: ['REMOTE'] }] : []),
-    ...[...cities].map(([area, city]) => ({ formats: office.map(f => OFFICE_FORMATS[f]), area, city })),
-  ];
+  if (!work_format.length || (office.length && !office_locations.length)) return { scopes: [{ formats: work_format.map(f => OFFICE_FORMATS[f] || 'REMOTE') }], notes: [] };
+  const scopes = work_format.includes('remote') ? [{ formats: ['REMOTE'] }] : [];
+  if (!office.length) return { scopes, notes: [] };
+  const formats = office.map(f => OFFICE_FORMATS[f]);
+  try {
+    const { areas, notes } = await areasOf(office_locations, client);
+    if (!areas.length) throw new PageError(notes.join('; '));
+    return { scopes: [...scopes, ...areas.map(area => ({ formats, area }))], notes };
+  } catch (error) {
+    if (!(error instanceof PageError)) throw error;
+    return { scopes: [...scopes, { error }], notes: [] };
+  }
 }
 
 export function searchUrl(terms, { formats = [], area }, since, now, page) {
@@ -59,18 +94,19 @@ export function searchUrl(terms, { formats = [], area }, since, now, page) {
   return `${SEARCH}?${query}`;
 }
 
-export function search({ queries }, { client, profile, now, rules }) {
+export async function search({ queries }, { client, profile, now, rules }) {
+  const { scopes, notes } = await scopesOf(profile, client);
   const terms = groupQueries(queries).map(g => g.term);
-  const walks = scopes(profile).map(scope => ({
+  const walks = scopes.map(scope => ({
     queries,
     async read(page, since) {
-      if (scope.city && typeof scope.area !== 'number') throw new PageError(`не знаю код региона hh.ru для города «${scope.city}»`);
+      if (scope.error) throw scope.error;
       const found = await client.get(searchUrl(terms, scope, since, now, page), parseSearch);
       if (!found) throw new PageError('страница поиска не найдена');
       return { more: found.more, items: found.records.map(record => ({ record, mark: record.published_at, old: false })) };
     },
   }));
-  return runWalks(walks, rules.search_pages_per_query);
+  return { ...await runWalks(walks, rules.search_pages_per_query), notes };
 }
 
 export function parseVacancy(html) {

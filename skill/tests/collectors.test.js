@@ -84,8 +84,29 @@ test('hh.ru: remote anywhere and the named city only, by title, newest first', a
   assert.deepEqual([b.work_format, b.salary, b.requirements.experience_years_min], ['remote', null, 3]);
 });
 
+const PLACES = { Москва: [['1', 'Москва'], ['2095', 'Троицк (Москва)']], Moscow: [['1', 'Moscow'], ['2019', 'Moscow Oblast']], Киров: [['49', 'Киров (Кировская область)'], ['1866', 'Киров (Калужская область)'], ['122', 'Кировоград']], 'Киров (Кировская область)': [['49', 'Киров (Кировская область)']] };
+const hhWithPlaces = url => (url.pathname === '/suggests/areas'
+  ? JSON.stringify({ items: (PLACES[url.searchParams.get('text')] || []).map(([id, text]) => ({ id, text })) }) : page.hhSearch([page.hhCard(1)]));
+const officeSearch = async office_locations => {
+  const ctx = context('hh', hhWithPlaces, { work_format: ['hybrid'], office_locations });
+  const result = await hh.search({ queries: queries('vue') }, ctx);
+  return { result, areas: ctx.urls.filter(u => u.pathname === '/search/vacancy').map(u => u.searchParams.get('area')) };
+};
+
+test('hh.ru: a city is found by its name, whatever spelling the settings have', async () => {
+  const moscow = await officeSearch(['Москва', 'Moscow', 'МСК']);
+  assert.deepEqual(moscow.areas, ['1'], 'two spellings are one search');
+  assert.equal(moscow.result.queries[0].status, 'checked');
+  assert.deepEqual(moscow.result.notes, ['на hh.ru нет города «МСК»']);
+  const unclear = await officeSearch(['Киров']);
+  assert.deepEqual([unclear.areas, unclear.result.queries[0].status], [[], 'unavailable'], 'a town is never guessed');
+  assert.match(unclear.result.queries[0].reason, /Кировская область.*Калужская область/);
+  const exact = await officeSearch(['Киров', 'Киров (Кировская область)']);
+  assert.deepEqual([exact.areas, exact.result.notes], [['49'], []]);
+});
+
 test('hh.ru: an office city without a known region is reported, not skipped silently', async () => {
-  const ctx = context('hh', () => page.hhSearch([page.hhCard(1)]), { office_locations: ['Гюмри'] });
+  const ctx = context('hh', hhWithPlaces, { office_locations: ['Гюмри'] });
   const result = await hh.search({ queries: queries('vue') }, ctx);
   assert.equal(result.vacancies.length, 1);
   assert.deepEqual([result.queries[0].status, /Гюмри/.test(result.queries[0].reason)], ['partial', true]);

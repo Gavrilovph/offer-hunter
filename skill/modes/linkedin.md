@@ -11,6 +11,18 @@ The account is the user's and LinkedIn restricts automated reading, so the limit
 
 `C` is `collectors/run.js` inside this skill, `D` is the data directory.
 
+## 0. Regions
+
+Without `linkedin_regions` in the settings the search covers remote jobs in EMEA, plus every job in Armenia for a user who accepts an office there. Offer to set the regions when that does not match where the user can work.
+
+LinkedIn has no list of region ids, so take each one from the site. Ask the user to sign in, choose the region in the location field of the job search in the built-in browser and tell you when it is done. Then read the address of that tab: `geoId` is the `id`, and the region next to the number of results is the `name`. Never write an id from memory. Save the list as `modes/rules.md` says:
+
+```json
+{ "setting": "linkedin_regions", "to": [{ "id": "<geoId>", "name": "<region on the page>", "remote": true }], "basis": "user", "why": "…" }
+```
+
+`remote: true` looks only for remote jobs in the region, `false` for every format: use it for the user's own city or country. Two or three regions are enough, every one adds pages to a search that is limited.
+
 ## 1. Read the search pages
 
 ```bash

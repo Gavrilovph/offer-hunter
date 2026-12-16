@@ -18,8 +18,8 @@
         "user_blockers_tech",
         "semantic_rules"
       ],
-      "ask": "Какая технология у вас основная и какие вакансии скрывать, если её в них нет? Например, только React или Angular.",
-      "note": "core_stack lists every spelling of the main technology. user_blockers_tech holds exact names: it hides a vacancy that requires one and does not ask for core_stack. A rule that needs judgement goes to semantic_rules."
+      "ask": "Есть ли у вас основная технология или программа и какие вакансии скрывать, если её в них нет? Например, для Vue-разработчика это вакансии только с React.",
+      "note": "core_stack lists every spelling of the main technology, or [] when the profession has none. Use an example from the user's profession. user_blockers_tech holds exact names: it hides a vacancy that requires one and does not ask for core_stack. A rule that needs judgement goes to semantic_rules."
     },
     {
       "id": "residency",
@@ -58,7 +58,7 @@
         "geo_preference"
       ],
       "ask": "Только удалёнка или подойдёт гибрид в вашем городе?",
-      "note": "work_format is a list of remote, hybrid, office. When office or hybrid is accepted, office_locations lists the cities in every spelling, otherwise []."
+      "note": "work_format is a list of remote, hybrid, office. When office or hybrid is accepted, office_locations lists the cities in every spelling, otherwise []. Use full names: hh.ru finds a city by its name, and a name shared by several towns needs the region, as in «Киров (Кировская область)»."
     },
     {
       "id": "languages",
@@ -87,8 +87,8 @@
         "platform_exclusions",
         "telegram_channels"
       ],
-      "ask": "Где искать? По умолчанию: hh.ru, Хабр Карьера, Himalayas и Telegram-каналы geekjobs и forfrontend. Какие каналы добавить?",
-      "note": "Keep threads in platform_exclusions until it is supported."
+      "ask": "Где искать? Доступны hh.ru, Хабр Карьера (только IT), Himalayas и публичные Telegram-каналы. Какие каналы добавить?",
+      "note": "Keep threads in platform_exclusions until it is supported. Leave out Habr Career for a profession outside IT. Suggest geekjobs for IT roles and forfrontend for front-end roles; for other professions ask the user for channels and do not invent any."
     },
     {
       "id": "timezone",

@@ -1,7 +1,8 @@
 ---
 name: job-search-os
 description: >-
-  Personal job search system for Frontend Developer roles: professional profile,
+  Personal job search system for IT roles (developers, analysts, QA, designers
+  and others): professional profile,
   vacancy search across hh.ru, Habr Career, Telegram, Himalayas and LinkedIn,
   deduplication, fit assessment with evidence, resume and cover letter
   preparation, application history and feedback. Use when the user wants to find

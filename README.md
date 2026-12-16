@@ -1,6 +1,8 @@
 # Job Search OS
 
-A personal Claude skill that finds Frontend Developer vacancies, explains the fit and helps prepare applications. It never sends anything: the user does.
+A personal Claude skill that finds IT vacancies for your profession, explains the fit and helps prepare applications. It never sends anything: the user does.
+
+The profession, skills and filters come from your resume and a short interview. It is used in practice for front-end roles and was tested end to end with a fictional data analyst, except LinkedIn.
 
 | Path | Contents |
 |---|---|
@@ -28,4 +30,4 @@ What to write in the chat for each task: [USAGE.md](USAGE.md) (Russian).
 cd skill && npm test
 ```
 
-The skill is MIT licensed, see [skill/LICENSE](skill/LICENSE).
+The skill is MIT licensed, see [LICENSE](LICENSE).

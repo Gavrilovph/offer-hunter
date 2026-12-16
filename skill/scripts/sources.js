@@ -65,7 +65,7 @@ export function scanWindow(entry, profile, now, sourceId) {
   const firstDays = kind === 'threads' ? setting(profile, 'threads_first_run_days') : setting(profile, 'first_run_days');
   const overlapDays = kind === 'threads' ? setting(profile, 'threads_overlap_days') : setting(profile, 'daily_overlap_days');
   const ago = days => new Date(now - days * DAY).toISOString();
-  if (!entry?.last_successful_scan_at) return { mode: 'first', since: ago(firstDays), reason: 'no successful scan yet' };
+  if (!entry?.last_successful_scan_at) return { mode: 'first', since: ago(Math.min(firstDays, maxAge)), reason: 'no successful scan yet' };
   if (entry.fingerprint !== searchFingerprint(profile, sourceId)) return { mode: 'full_rescan', since: ago(maxAge), reason: 'search criteria changed' };
   const lastFull = entry.last_full_rescan_at ? new Date(entry.last_full_rescan_at) : null;
   if (!lastFull || now - lastFull >= setting(profile, 'full_rescan_interval_days') * DAY) return { mode: 'full_rescan', since: ago(maxAge), reason: `full rescan every ${setting(profile, 'full_rescan_interval_days')} days` };

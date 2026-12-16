@@ -21,6 +21,16 @@ test('an office city that is not stated needs a look; the description can name i
   assert.equal(check({ description: 'Office: Yerevan.' }).result, 'pass');
 });
 
+test('an unclear format needs no look when every possible answer suits the user', () => {
+  const moscow = { ...PROFILE, work_format: ['remote', 'hybrid'], office_locations: ['Москва'] };
+  const reason = (over, profile = moscow) => { const c = check(over, profile); return `${c.result} ${c.reason_code}`; };
+  assert.equal(reason({ work_format: 'hybrid', location: 'Москва', description: 'Ozon офис и коммерция' }), 'pass work-format-match', 'hybrid work includes an office');
+  assert.equal(reason({ work_format: 'remote', location: 'Москва', description: 'Удалённо, можно приходить в офис' }), 'pass work-format-match');
+  assert.equal(reason({ work_format: 'remote', location: 'Москва', description: 'Работа в офисе' }), 'review format-ambiguous', 'it may be an office job');
+  assert.equal(reason({ work_format: 'remote', location: 'Казань', description: 'Удалённо, можно приходить в офис' }), 'review format-ambiguous', 'an office in another city does not suit');
+  assert.equal(reason({ work_format: 'remote', location: 'Москва', description: 'Удалённо, можно приходить в офис' }, { ...moscow, work_format: ['remote'] }), 'review format-ambiguous');
+});
+
 test('remote vacancies ignore the city, and without chosen cities nothing changes', () => {
   assert.equal(check({ work_format: 'remote', location: 'Москва', description: 'Удалённо.' }).result, 'pass');
   const { office_locations, ...profile } = PROFILE;
