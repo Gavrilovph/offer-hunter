@@ -19,6 +19,15 @@ Talk to the user in Russian, in plain words: no file names, phase names or JSON 
 
 The skill lives in `${CLAUDE_SKILL_DIR}`. Personal data lives in `~/job-search-data` and never inside the skill or a repository.
 
+## Showing files
+
+The app may not display files outside the session's folders, so a report or a document in the data directory can look empty to the user. Whenever you produce or are asked for such a file, show it without asking them to copy anything:
+
+- If you have a scratchpad or session temp directory and a tool that shows or sends files, copy the file there and show that copy. The original stays in the data directory: after a change to it, copy it again.
+- Otherwise give the full path of the original.
+
+Never copy personal files into the working folder or a repository.
+
 ## Start
 
 Run this first in every conversation that uses the skill:

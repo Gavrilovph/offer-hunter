@@ -58,6 +58,8 @@ node "$P" finish "$R"
 
 `finish` stores the history. After it the run cannot be changed, so check `unassessed` is 0 before it.
 
+Then show the saved report as `SKILL.md` says in "Showing files", without waiting to be asked.
+
 Answer in Russian, the useful part first:
 
 1. How many vacancies suit the user and how many need their decision. If none suit, say it plainly.
